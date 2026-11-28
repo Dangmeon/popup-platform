@@ -31,7 +31,7 @@ const unexpectedError = new Counter('unexpected_error');
 // 테스트 시작 전 회원 한 명 로그인
 export function setup() {
     return {
-        token: login(1),
+        token: login(2),
     };
 }
 
