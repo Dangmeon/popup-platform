@@ -19,6 +19,7 @@ public enum ReservationErrorCode {
     QR_NOT_AVAILABLE(HttpStatus.CONFLICT, "현재 예약 상태에서는 QR을 사용할 수 없습니다."),
     QR_GENERATION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "QR 코드 생성에 실패했습니다."),
     POPUP_NOT_OPEN(HttpStatus.CONFLICT, "현재 운영 중인 팝업만 예약할 수 있습니다."),
+    RESERVATION_CONFLICT(HttpStatus.CONFLICT, "다른 요청으로 예약 정보가 변경되었습니다. 다시 시도해 주세요."),
     TIMESLOT_NOT_OPEN(HttpStatus.CONFLICT, "현재 예약 가능한 회차가 아닙니다.");
 
     private final HttpStatus status;
