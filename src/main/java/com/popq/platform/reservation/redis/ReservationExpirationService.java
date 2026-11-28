@@ -28,8 +28,21 @@ public class ReservationExpirationService {
     @Transactional
     public void expireReservation(Long reservationId) {
 
+        // 예약의 현재 회차 ID 조회
+        Long timeSlotId = reservationRepository.findTimeSlotIdByReservationId(reservationId)
+                .orElseThrow(() -> new ReservationException(ReservationErrorCode.RESERVATION_NOT_FOUND));
+
+        // 회차 비관적 락 획득
+        TimeSlot timeSlot = timeSlotRepository.findByIdForUpdate(timeSlotId)
+                .orElseThrow(() -> new TimeSlotException(TimeSlotErrorCode.TIMESLOT_NOT_FOUND));
+
         Reservation reservation = reservationRepository.findByIdForUpdate(reservationId)
                 .orElseThrow(() -> new ReservationException(ReservationErrorCode.RESERVATION_NOT_FOUND));
+
+        // 회차 변경 여부 확인
+        if (!reservation.getTimeSlot().getTimeSlotId().equals(timeSlotId)) {
+            throw new ReservationException(ReservationErrorCode.RESERVATION_CONFLICT);
+        }
 
         if(reservation.getReservationStatus() != ReservationStatus.HOLD){
             return;
@@ -38,10 +51,6 @@ public class ReservationExpirationService {
         if(reservation.getExpiresAt().isAfter(LocalDateTime.now())){
             return;
         }
-
-        Long timeSlotId = reservation.getTimeSlot().getTimeSlotId();
-        TimeSlot timeSlot = timeSlotRepository.findByIdForUpdate(timeSlotId)
-                .orElseThrow(() -> new TimeSlotException(TimeSlotErrorCode.TIMESLOT_NOT_FOUND));
 
         timeSlot.decreaseReservedCount(reservation.getPeopleCount());
 

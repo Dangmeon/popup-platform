@@ -166,9 +166,16 @@ public class ReservationService {
     // 예약 확정
     @Transactional
     public ReservationResponse confirmReservation(String username, Long reservationId){
-        // 1. reservationId로 예약 조회
-        Reservation reservation = reservationRepository.findByIdForUpdate(reservationId)
-                .orElseThrow(() -> new ReservationException(ReservationErrorCode.RESERVATION_NOT_FOUND));
+        Long timeSlotId = getReservationTimeSlotId(reservationId);
+
+        // 회차 비관적 락
+        getTimeSlotForUpdate(timeSlotId);
+
+        // 예약 비관적 락
+        Reservation reservation = getReservationForUpdate(reservationId);
+
+        // 회차 변경 여부 검증
+        validateTimeSlotUnchanged(reservation, timeSlotId);
 
         // 2. 본인 예약 여부 확인
         User user = getUser(username);
@@ -212,27 +219,8 @@ public class ReservationService {
     // 예약 변경
     @Transactional
     public ReservationResponse updateReservation(String username, Long reservationId, ReservationUpdateRequest request){
-        // 1. 예약 존재 확인
-        Reservation reservation = getReservation(reservationId);
-
-        // 2. 본인 예약인지 확인
-        User user = getUser(username);
-
-        // TODO: 회원 예외 처리 구조 통일 후 커스텀 예외로 변경
-        validateOwner(reservation, user);
-
-        // 3. 변경 가능한 상태인지 확인
-        // CONFIRMED 상태의 예약만 변경 가능
-        if (reservation.getReservationStatus() != ReservationStatus.CONFIRMED) {
-            throw new ReservationException(
-                    ReservationErrorCode.INVALID_RESERVATION_STATUS
-            );
-        }
-
-        // 4. 기존/변경 회차 ID 확인
-        // 5. 같은 회차는 단일 락 획득
-        //    다른 회차는 데드락 방지를 위해 작은 ID부터 순서대로 비관적 락 획득
-        Long oldTimeSlotId = reservation.getTimeSlot().getTimeSlotId();
+        // 기존 회차 및 변경 대상 회차 ID 확인
+        Long oldTimeSlotId = getReservationTimeSlotId(reservationId);
         Long newTimeSlotId = request.timeSlotId();
 
         TimeSlot oldTimeSlot;
@@ -240,36 +228,54 @@ public class ReservationService {
 
         if (oldTimeSlotId.equals(newTimeSlotId)) {
 
-            // 같은 회차 → 하나만 락
-            TimeSlot timeSlot = timeSlotRepository.findByIdForUpdate(oldTimeSlotId)
-                    .orElseThrow(() -> new ReservationException(ReservationErrorCode.TIMESLOT_NOT_FOUND));
-
-            oldTimeSlot = timeSlot;
-            newTimeSlot = timeSlot;
+            oldTimeSlot = getTimeSlotForUpdate(oldTimeSlotId);
+            newTimeSlot = oldTimeSlot;
 
         } else {
 
-            // 다른 회차 → 항상 작은 ID부터 락
             Long firstId = Math.min(oldTimeSlotId, newTimeSlotId);
             Long secondId = Math.max(oldTimeSlotId, newTimeSlotId);
 
-            TimeSlot firstTimeSlot = timeSlotRepository.findByIdForUpdate(firstId)
-                    .orElseThrow(() -> new ReservationException(ReservationErrorCode.TIMESLOT_NOT_FOUND));
+            TimeSlot firstTimeSlot = getTimeSlotForUpdate(firstId);
+            TimeSlot secondTimeSlot = getTimeSlotForUpdate(secondId);
 
-            TimeSlot secondTimeSlot = timeSlotRepository.findByIdForUpdate(secondId)
-                    .orElseThrow(() -> new ReservationException(ReservationErrorCode.TIMESLOT_NOT_FOUND));
+            oldTimeSlot = oldTimeSlotId.equals(firstId)
+                    ? firstTimeSlot : secondTimeSlot;
 
-            oldTimeSlot = oldTimeSlotId.equals(firstId) ? firstTimeSlot : secondTimeSlot;
-
-            newTimeSlot = newTimeSlotId.equals(firstId) ? firstTimeSlot : secondTimeSlot;
+            newTimeSlot = newTimeSlotId.equals(firstId)
+                    ? firstTimeSlot : secondTimeSlot;
         }
 
-        // 변경할 회차 운영 상태 확인
-        validateTimeSlotOpen(newTimeSlot);
+        // 예약 비관적 락 획득
+        Reservation reservation = getReservationForUpdate(reservationId);
 
-        // 6. 변경할 회차의 예약 가능 기간 확인
+        // 회차 변경 여부 검증
+        validateTimeSlotUnchanged(reservation, oldTimeSlotId);
+
+        // 본인 예약 여부 확인
+        User user = getUser(username);
+        validateOwner(reservation, user);
+
+        // 예약 상태 검증
+        if (reservation.getReservationStatus() != ReservationStatus.CONFIRMED) {
+            throw new ReservationException(
+                    ReservationErrorCode.INVALID_RESERVATION_STATUS
+            );
+        }
+
         LocalDateTime now = LocalDateTime.now();
 
+        // 기존 예약의 변경 가능 시간 확인
+        validateCancellationDeadline(oldTimeSlot, now);
+
+        // 변경 대상 팝업 운영 상태 확인
+        if (!"OPEN".equals(newTimeSlot.getPopupStore().getOpStatus())) {
+            throw new ReservationException(ReservationErrorCode.POPUP_NOT_OPEN);
+        }
+        // 변경 대상 회차 운영 상태 확인
+        validateTimeSlotOpen(newTimeSlot);
+
+        // 변경 대상 회차의 예약 가능 기간 확인
         validateReservationPeriod(newTimeSlot, now);
 
         // 7. 변경할 예약 인원 유효성 확인
@@ -337,7 +343,13 @@ public class ReservationService {
     @Transactional
     public ReservationResponse cancelReservation(String username, Long reservationId){
         // 1. reservationId로 예약 조회
-        Reservation reservation = getReservation(reservationId);
+        Long timeSlotId = getReservationTimeSlotId(reservationId);
+
+        TimeSlot timeSlot = getTimeSlotForUpdate(timeSlotId);
+
+        Reservation reservation = getReservationForUpdate(reservationId);
+
+        validateTimeSlotUnchanged(reservation, timeSlotId);
 
         // 2. 본인 예약인지 확인
         User user = getUser(username);
@@ -351,23 +363,9 @@ public class ReservationService {
             throw new ReservationException(ReservationErrorCode.INVALID_RESERVATION_STATUS);
         }
 
-        TimeSlot timeSlot = timeSlotRepository.findByIdForUpdate(
-                        reservation.getTimeSlot().getTimeSlotId())
-                .orElseThrow(() -> new ReservationException(ReservationErrorCode.TIMESLOT_NOT_FOUND));
-
-        LocalDateTime visitStart = LocalDateTime.of(
-                timeSlot.getSlotDate(),
-                LocalTime.parse(timeSlot.getStartTime())
-        );
-
-        LocalDateTime cancelDeadLine = visitStart.minusMinutes(CANCEL_DEADLINE_MINUTES);
         LocalDateTime now = LocalDateTime.now();
 
-        if (!now.isBefore(cancelDeadLine)) {
-            throw new ReservationException(
-                    ReservationErrorCode.CANCELLATION_DEADLINE_PASSED
-            );
-        }
+        validateCancellationDeadline(timeSlot, now);
 
         // 7. reserved_count에서 peopleCount만큼 복구
         timeSlot.decreaseReservedCount(reservation.getPeopleCount());
@@ -460,6 +458,21 @@ public class ReservationService {
                 .orElseThrow(() -> new ReservationException(ReservationErrorCode.RESERVATION_NOT_FOUND));
     }
 
+    private Reservation getReservationForUpdate(Long reservationId) {
+        return reservationRepository.findByIdForUpdate(reservationId)
+                .orElseThrow(() -> new ReservationException(ReservationErrorCode.RESERVATION_NOT_FOUND));
+    }
+
+    private Long getReservationTimeSlotId(Long reservationId) {
+        return reservationRepository.findTimeSlotIdByReservationId(reservationId)
+                .orElseThrow(() -> new ReservationException(ReservationErrorCode.RESERVATION_NOT_FOUND));
+    }
+
+    private TimeSlot getTimeSlotForUpdate(Long timeSlotId) {
+        return timeSlotRepository.findByIdForUpdate(timeSlotId)
+                .orElseThrow(() -> new ReservationException(ReservationErrorCode.TIMESLOT_NOT_FOUND));
+    }
+
     private User getUser(String username){
         return userRepository.findByUsername(username)
                 .orElseThrow(() -> new AuthException(AuthErrorCode.USER_NOT_FOUND));
@@ -494,6 +507,29 @@ public class ReservationService {
     private void validateTimeSlotOpen(TimeSlot timeSlot) {
         if (!"OPEN".equals(timeSlot.getSlotStatus())) {
             throw new ReservationException(ReservationErrorCode.TIMESLOT_NOT_OPEN);
+        }
+    }
+
+    private void validateCancellationDeadline(TimeSlot timeSlot, LocalDateTime now) {
+        LocalDateTime visitStart = LocalDateTime.of(
+                timeSlot.getSlotDate(),
+                LocalTime.parse(timeSlot.getStartTime())
+        );
+
+        LocalDateTime cancelDeadLine =
+                visitStart.minusMinutes(CANCEL_DEADLINE_MINUTES);
+
+        if (!now.isBefore(cancelDeadLine)) {
+            throw new ReservationException(
+                    ReservationErrorCode.CANCELLATION_DEADLINE_PASSED
+            );
+        }
+    }
+
+    private void validateTimeSlotUnchanged(Reservation reservation, Long timeSlotId) {
+        if (!reservation.getTimeSlot().getTimeSlotId().equals(timeSlotId)) {
+            throw new ReservationException(ReservationErrorCode.RESERVATION_CONFLICT
+            );
         }
     }
 }

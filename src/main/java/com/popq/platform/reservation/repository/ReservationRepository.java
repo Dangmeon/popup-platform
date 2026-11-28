@@ -48,6 +48,16 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
             @Param("reservationId") Long reservationId
     );
 
+    // 예약에 연결된 회차 ID 조회
+    @Query("""
+    SELECT r.timeSlot.timeSlotId
+    FROM Reservation r
+    WHERE r.reservationId = :reservationId
+""")
+    Optional<Long> findTimeSlotIdByReservationId(
+            @Param("reservationId") Long reservationId
+    );
+
     @Query("""
         SELECT r
         FROM Reservation r
