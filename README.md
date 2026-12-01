@@ -103,8 +103,6 @@ POPQ는 팝업스토어 이용 과정에서 발생하는 여러 단절 지점을
 | 운영 대시보드 | 운영 현황 및 팝업 순위, 전체·팝업별 매출 조회, 월별·주별 매출 통계 |
 | 매출 예측 | Groq API 연동 기반 매출 예측 결과 조회 |
 
-> 관리자 및 매니저는 역할과 담당 팝업에 따라 접근 가능한 기능이 달라집니다. 위 표는 소스에 확인되는 API 및 화면 구성 기준이며, 전체 화면 연동이나 배포 환경에서의 동작까지 검증한 결과는 아닙니다.
-
 <br>
 
 ## 화면 소개
@@ -145,19 +143,28 @@ POPQ는 팝업스토어 이용 과정에서 발생하는 여러 단절 지점을
 
 | 분류 | 기술 |
 | :--- | :--- |
-| Backend | ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.1-6DB33F?style=flat-square&logo=springboot&logoColor=white) ![Security](https://img.shields.io/badge/Spring%20Security-6DB33F?style=flat-square&logo=springsecurity&logoColor=white) ![JPA](https://img.shields.io/badge/Spring%20Data%20JPA-6DB33F?style=flat-square) ![Hibernate](https://img.shields.io/badge/Hibernate-59666C?style=flat-square&logo=hibernate&logoColor=white) ![Maven](https://img.shields.io/badge/Maven-C71A36?style=flat-square&logo=apachemaven&logoColor=white) |
-| Frontend | ![React](https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black) ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white) ![Axios](https://img.shields.io/badge/Axios-5A29E4?style=flat-square&logo=axios&logoColor=white) ![CSS](https://img.shields.io/badge/CSS-1572B6?style=flat-square) React Router |
-| Database / TTL | ![Oracle](https://img.shields.io/badge/Oracle-F80000?style=flat-square) ![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white) |
-| Security / Communication | JWT · BCrypt · WebSocket/STOMP · REST API · Spring Mail |
-| External API | Toss Payments · Naver Maps · Groq API |
-| Deployment | AWS (상세 구성 추후 추가) |
-| Collaboration / Tools | ![Git](https://img.shields.io/badge/Git-F05032?style=flat-square&logo=git&logoColor=white) ![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white) · 기타 협업 도구 추가 예정 |
+| **Backend** | ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.1-6DB33F?style=flat-square&logo=springboot&logoColor=white) ![Spring Security](https://img.shields.io/badge/Spring%20Security-6DB33F?style=flat-square&logo=springsecurity&logoColor=white) ![JPA](https://img.shields.io/badge/Spring%20Data%20JPA-6DB33F?style=flat-square&logo=spring&logoColor=white) ![Hibernate](https://img.shields.io/badge/Hibernate-59666C?style=flat-square&logo=hibernate&logoColor=white) ![Maven](https://img.shields.io/badge/Maven-C71A36?style=flat-square&logo=apachemaven&logoColor=white) |
+| **Frontend** | ![React](https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black) ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white) ![Axios](https://img.shields.io/badge/Axios-5A29E4?style=flat-square&logo=axios&logoColor=white) ![CSS](https://img.shields.io/badge/CSS-1572B6?style=flat-square&logo=css&logoColor=white) ![React Router](https://img.shields.io/badge/React%20Router-CA4245?style=flat-square&logo=reactrouter&logoColor=white) |
+| **Database / Cache** | ![Oracle](https://img.shields.io/badge/Oracle-F80000?style=flat-square) ![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white) |
+| **Security / Communication** | ![JWT](https://img.shields.io/badge/JWT-000000?style=flat-square&logo=jsonwebtokens&logoColor=white) ![BCrypt](https://img.shields.io/badge/BCrypt-475569?style=flat-square) ![REST API](https://img.shields.io/badge/REST%20API-009688?style=flat-square) ![WebSocket](https://img.shields.io/badge/WebSocket-010101?style=flat-square) ![STOMP](https://img.shields.io/badge/STOMP-64748B?style=flat-square) ![Spring Mail](https://img.shields.io/badge/Spring%20Mail-6DB33F?style=flat-square&logo=spring&logoColor=white) |
+| **External API** | ![Toss Payments](https://img.shields.io/badge/Toss%20Payments-0064FF?style=flat-square) ![Naver Maps](https://img.shields.io/badge/Naver%20Maps-03C75A?style=flat-square&logo=naver&logoColor=white) ![Groq](https://img.shields.io/badge/Groq%20API-F55036?style=flat-square) |
+| **Deployment** | ![AWS](https://img.shields.io/badge/AWS-FF9900?style=flat-square) ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)|
+| **Collaboration / Tools** | ![Git](https://img.shields.io/badge/Git-F05032?style=flat-square&logo=git&logoColor=white) ![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white) ![Figma](https://img.shields.io/badge/Figma-F24E1E?style=flat-square&logo=figma&logoColor=white) ![IntelliJ IDEA](https://img.shields.io/badge/IntelliJ%20IDEA-000000?style=flat-square&logo=intellijidea&logoColor=white) |
+
+<br>
+
+
+<br>
+
+## 시스템 아키텍쳐
+<img width="1682" height="1118" alt="image" src="https://github.com/user-attachments/assets/a16a4bb4-fddf-4e81-9975-b22fd2b3a722" />
 
 
 <br>
 
 ## ERD
-<img width="735" height="756" alt="image" src="https://github.com/user-attachments/assets/e119c9cd-244b-4667-b653-6a69924f0dab" />
+<img width="1504" height="1595" alt="image" src="https://github.com/user-attachments/assets/b8c5d07b-c096-4e61-a609-845dacd806d5" />
+
 
 <br>
 
@@ -171,97 +178,146 @@ POPQ는 팝업스토어 이용 과정에서 발생하는 여러 단절 지점을
 
 ## 폴더 구조
 
+<details>
+<summary><b>Backend — popq-platform</b></summary>
+
+```text
+popq-platform/
+├── pom.xml
+├── mvnw
+└── src/main/
+    ├── java/com/popq/platform/
+    │   ├── auth/          # 인증 및 회원
+    │   ├── cart/          # 장바구니
+    │   ├── common/        # 공통 예외 및 Redis
+    │   ├── config/        # 공통 설정
+    │   ├── coupon/        # 쿠폰
+    │   ├── dashboard/     # 관리자 대시보드
+    │   ├── favorite/      # 관심 팝업
+    │   ├── image/         # 이미지 업로드
+    │   ├── mypage/        # 마이페이지
+    │   ├── order/         # 주문
+    │   ├── payment/       # 결제 및 복구
+    │   ├── popup/         # 팝업스토어
+    │   ├── product/       # 굿즈 및 재고
+    │   ├── qna/           # 문의
+    │   ├── reservation/   # 예약
+    │   ├── sales/         # 매출 및 예측
+    │   ├── timeslot/      # 회차 및 실시간 정보
+    │   └── waiting/       # 현장 웨이팅
+    └── resources/         # 애플리케이션 설정
+```
+
+</details>
+
+<details>
+<summary><b>Frontend — popup-platform-frontend</b></summary>
+
+```text
+popup-platform-frontend/
+├── package.json
+├── vite.config.js
+├── public/
+└── src/
+    ├── api/          # API 호출
+    ├── assets/       # 정적 리소스
+    ├── components/   # 공통 UI 컴포넌트
+    ├── context/      # 전역 상태 관련 Context
+    ├── data/         # 화면용 데이터
+    ├── hooks/        # 커스텀 Hook 및 실시간 구독
+    ├── pages/        # 사용자 및 관리자 화면
+    ├── styles/       # 스타일
+    └── utils/        # 공통 유틸리티
+```
+
+</details>
+
 <br>
 
-## 실행 환경
+## 실행 방법
+### 1. 실행 환경
 
-| 구분 | 환경 |
-| --- | --- |
+| 구분 | 요구 환경 |
+| :--- | :--- |
 | Java | JDK 21 |
 | Backend | Spring Boot 4.1.1 |
-| Build Tool | Maven |
+| Build Tool | Maven Wrapper |
 | Database | Oracle Database |
-| Cache / TTL | Redis |
-| Frontend | React + TypeScript + Vite |
+| TTL / 메시지 | Redis |
+| Frontend | React 19 · JavaScript(JSX) · Vite 8 |
+| Node.js | 20.19 이상(20.x) 또는 22.12 이상 |
 | Package Manager | npm |
-| API Documentation | Swagger / OpenAPI |
 
-## 실행 방법 및 환경 설정
+### 2. 인프라 준비
 
-### 사전 요구사항
+Oracle Database와 Redis를 실행하고 프로젝트에서 사용하는 DB 스키마 및 초기 데이터를 준비합니다. Redis 만료 이벤트를 수신할 수 있도록 DB 0과 keyevent expired 알림 설정을 확인합니다. 제공 소스의 리스너는 `__keyevent@0__:expired`를 구독합니다.
 
-프로젝트 실행을 위해 아래 환경이 필요합니다.
+### 3. Backend 환경 설정
 
-- JDK 21
-- Node.js 20+
-- npm
-- Oracle Database
-- Redis
-- Maven
+백엔드 저장소 루트에서 다음 환경 변수를 설정합니다. IDE Run Configuration 또는 운영체제 환경 변수를 사용할 수 있습니다.
 
-### 환경 변수 설정
-
-Backend 실행에 필요한 민감 정보는 `.env` 파일에서 관리합니다.
-
-프로젝트에 포함된 `.env.example`을 복사하여 `.env` 파일을 생성합니다.
-
-```bash
-cp .env.example .env
-```
-
-`.env`에는 다음과 같은 값을 설정합니다.
-
-```env
-DB_URL=
+```dotenv
+DB_URL=jdbc:oracle:thin:@localhost:1521/FREEPDB1
 DB_USERNAME=
 DB_PASSWORD=
-
-REDIS_HOST=
-REDIS_PORT=
-
+REDIS_HOST=localhost
+REDIS_PORT=6379
 JWT_SECRET=
-
+JWT_EXPIRATION=3600000
 TOSS_SECRET_KEY=
+MAIL_USERNAME=
+GROQ_API_KEY=
+FILE_UPLOAD_DIR=uploads
 ```
 
-> 실제 DB 계정, JWT Secret, Toss Payments Secret Key 등의 민감 정보는 Git 저장소에 포함하지 않습니다.
+DB URL은 예시이며 실제 Oracle 서비스명 및 포트에 맞게 변경합니다. `application.properties`는 선택적으로 `application-secret.properties`를 불러오므로 메일 비밀번호 등 추가 비밀 설정은 로컬 비밀 설정 파일 또는 Spring 환경 변수(`SPRING_MAIL_PASSWORD` 등)로 관리합니다.
 
-### 인프라 실행
+> 위 블록은 설정 예시입니다. 현재 소스에서 백엔드 `.env` 자동 로딩은 확인되지 않았으므로 `.env` 파일을 생성하는 것만으로 환경 변수가 적용된다고 가정하지 않습니다. 실제 비밀 키 및 계정은 Git에 커밋하지 않습니다.
 
-Backend 실행 전 Oracle Database와 Redis가 실행되어 있어야 합니다.
+### 4. Backend 실행
 
-```text
-Oracle Database
-Redis
-```
-
-### Backend 실행
+백엔드 저장소 루트(`pom.xml`이 있는 위치)에서 실행합니다.
 
 ```bash
-cd backend
-./mvnw spring-boot:run
+mvnw.cmd spring-boot:run
 ```
 
-실행 후 Backend API는 아래 주소에서 확인할 수 있습니다.
+mac애서는 `./mvnw spring-boot:run`을 사용합니다.
 
-```text
-http://localhost:8080
+기본 API 주소: `http://localhost:8080`
+
+### 5. Frontend 환경 설정 및 실행
+
+프론트엔드 저장소 루트(`package.json`이 있는 위치)에 `.env`를 생성합니다.
+
+```dotenv
+VITE_API_BASE_URL=http://localhost:8080
+VITE_TOSS_CLIENT_KEY=
+VITE_NAVER_MAP_CLIENT_ID=
 ```
-
-### Frontend 실행
 
 ```bash
-cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-실행 후 아래 주소로 접속합니다.
+기본 접속 주소: `http://localhost:5173`
 
-```text
-http://localhost:5173
-```
+`VITE_` 환경 변수는 브라우저에 노출되므로 공개 가능한 클라이언트 키만 설정합니다. Toss Secret Key 등 서버 비밀 키는 백엔드에서만 관리합니다.
 
-### 배포
+## 배포
 
-> 추후 배포 환경 구성 후 추가 예정
+| 구분 | 내용 |
+| :--- | :--- |
+| 배포 환경 | AWS |
+| 서비스 URL | 추후 추가 |
+| 인프라 구성도 | 추후 추가 |
+| 배포 방법 | 추후 추가 |
+
+---
+
+<div align="center">
+
+**POPQ** · 팝업스토어 통합 플랫폼
+
+</div>
