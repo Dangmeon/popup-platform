@@ -17,6 +17,7 @@ import com.popq.platform.order.exception.OrderErrorCode;
 import com.popq.platform.order.exception.OrderException;
 import com.popq.platform.order.repository.OrderItemRepository;
 import com.popq.platform.order.repository.OrderRepository;
+import com.popq.platform.payment.service.PaymentOperationService;
 import com.popq.platform.payment.service.PaymentService;
 import com.popq.platform.popup.entity.PopupStore;
 import com.popq.platform.product.entity.Product;
@@ -69,6 +70,9 @@ class OrderServiceTest {
 
     @Mock
     private PaymentService paymentService;
+
+    @Mock
+    private PaymentOperationService paymentOperationService;
 
     @Mock
     private CartService cartService;

@@ -7,6 +7,7 @@ import com.popq.platform.order.entity.OrderStatus;
 import com.popq.platform.order.exception.OrderErrorCode;
 import com.popq.platform.order.exception.OrderException;
 import com.popq.platform.order.repository.OrderRepository;
+import com.popq.platform.payment.service.PaymentOperationService;
 import com.popq.platform.product.entity.Product;
 import com.popq.platform.product.repository.ProductRepository;
 
@@ -34,6 +35,9 @@ class OrderExpirationServiceTest {
 
     @Mock
     private OrderRepository orderRepository;
+
+    @Mock
+    private PaymentOperationService paymentOperationService;
 
     @InjectMocks
     private OrderExpirationService orderExpirationService;

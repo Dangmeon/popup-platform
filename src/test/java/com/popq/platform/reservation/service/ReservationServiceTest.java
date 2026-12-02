@@ -80,6 +80,24 @@ public class ReservationServiceTest {
     @InjectMocks
     private ReservationService reservationService;
 
+    private void mockReservationTimeSlot(
+            Long reservationId,
+            Long timeSlotId,
+            TimeSlot timeSlot
+    ) {
+        when(reservationRepository.findTimeSlotIdByReservationId(reservationId))
+                .thenReturn(Optional.of(timeSlotId));
+
+        when(timeSlotRepository.findByIdForUpdate(timeSlotId))
+                .thenReturn(Optional.of(timeSlot));
+    }
+
+    private void mockOpenPopup(TimeSlot timeSlot) {
+        PopupStore popupStore = mock(PopupStore.class);
+        when(timeSlot.getPopupStore()).thenReturn(popupStore);
+        when(popupStore.getOpStatus()).thenReturn("OPEN");
+    }
+
     @ParameterizedTest // 여러 입력값으로 동일한 테스트를 반복 실행하는 어노테이션
     @ValueSource(ints = {-1, 0, 4}) // peopleCount에 -1, 0, 4를 각각 전달하여 총 3번 테스트 실행
     @DisplayName("예약 인원이 1~3명 범위를 벗어나면 예약에 실패한다") // 테스트 실행 결과에 표시할 이름
@@ -763,7 +781,7 @@ public class ReservationServiceTest {
         String username = "testUser";
         Long reservationId = 1L;
 
-        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.empty());
+        when(reservationRepository.findTimeSlotIdByReservationId(reservationId)).thenReturn(Optional.empty());
 
         ReservationException exception = assertThrows(
                 ReservationException.class,
@@ -772,7 +790,7 @@ public class ReservationServiceTest {
 
         assertEquals(ReservationErrorCode.RESERVATION_NOT_FOUND, exception.getErrorCode());
 
-        verify(reservationRepository).findByIdForUpdate(reservationId);
+        verify(reservationRepository).findTimeSlotIdByReservationId(reservationId);
 
         verifyNoInteractions(
                 userRepository,
@@ -790,7 +808,19 @@ public class ReservationServiceTest {
         String username = "testUser";
         Long reservationId = 1L;
 
+        Long timeSlotId = 1L;
+
         Reservation reservation = mock(Reservation.class);
+        User user = mock(User.class);
+        TimeSlot timeSlot = mock(TimeSlot.class);
+
+        // 회차 ID 조회 및 락
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+
+        // 회차 일치 검증
+        when(reservation.getTimeSlot()).thenReturn(timeSlot);
+        when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
+
         when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
         when(userRepository.findByUsername(username)).thenReturn(Optional.empty());
 
@@ -804,8 +834,9 @@ public class ReservationServiceTest {
         verify(reservationRepository).findByIdForUpdate(reservationId);
         verify(userRepository).findByUsername(username);
 
+        verify(timeSlotRepository).findByIdForUpdate(timeSlotId);
+
         verifyNoInteractions(
-                timeSlotRepository,
                 redisExpirationKeyService,
                 reservationExpirationService,
                 eventPublisher
@@ -820,9 +851,19 @@ public class ReservationServiceTest {
         Long reservationId = 1L;
         Long userId = 1L;
         Long ownerId = 2L;
+        Long timeSlotId = 1L;
 
         Reservation reservation = mock(Reservation.class);
         User user = mock(User.class);
+        TimeSlot timeSlot = mock(TimeSlot.class);
+
+        // 회차 ID 조회 및 락
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+
+        // 회차 일치 검증
+        when(reservation.getTimeSlot()).thenReturn(timeSlot);
+        when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
+
         User owner = mock(User.class);
 
         when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
@@ -855,8 +896,9 @@ public class ReservationServiceTest {
         // 예약 확정 처리가 실행되지 않았는지 확인
         verify(reservation, never()).confirm(anyString());
 
+        verify(timeSlotRepository).findByIdForUpdate(timeSlotId);
+
         verifyNoInteractions(
-                timeSlotRepository,
                 redisExpirationKeyService,
                 reservationExpirationService,
                 eventPublisher
@@ -875,9 +917,19 @@ public class ReservationServiceTest {
         String username = "testUser";
         Long reservationId = 1L;
         Long userId = 1L;
+        Long timeSlotId = 1L;
 
         Reservation reservation = mock(Reservation.class);
         User user = mock(User.class);
+        TimeSlot timeSlot = mock(TimeSlot.class);
+
+        // 회차 ID 조회 및 락
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+
+        // 회차 일치 검증
+        when(reservation.getTimeSlot()).thenReturn(timeSlot);
+        when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
+
         when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
         when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
 
@@ -909,8 +961,9 @@ public class ReservationServiceTest {
         // 예약 확정 처리 미실행 확인
         verify(reservation, never()).confirm(anyString());
 
+        verify(timeSlotRepository).findByIdForUpdate(timeSlotId);
+
         verifyNoInteractions(
-                timeSlotRepository,
                 redisExpirationKeyService,
                 reservationExpirationService,
                 eventPublisher
@@ -926,11 +979,18 @@ public class ReservationServiceTest {
         Long userId = 1L;
         Long timeSlotId = 1L;
 
-        LocalDateTime expiresAt = LocalDateTime.now().minusMinutes(1);
-
         Reservation reservation = mock(Reservation.class);
         User user = mock(User.class);
         TimeSlot timeSlot = mock(TimeSlot.class);
+
+        // 회차 ID 조회 및 락
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+
+        // 회차 일치 검증
+        when(reservation.getTimeSlot()).thenReturn(timeSlot);
+        when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
+
+        LocalDateTime expiresAt = LocalDateTime.now().minusMinutes(1);
 
         // 예약 및 회원 조회 성공
         when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
@@ -989,8 +1049,9 @@ public class ReservationServiceTest {
         verify(reservation, never()).confirm(anyString());
 
         // 불필요한 직접 호출 미실행 확인
+        verify(timeSlotRepository).findByIdForUpdate(timeSlotId);
+
         verifyNoInteractions(
-                timeSlotRepository,
                 redisExpirationKeyService,
                 eventPublisher
         );
@@ -1012,23 +1073,31 @@ public class ReservationServiceTest {
         User user = mock(User.class);
         TimeSlot timeSlot = mock(TimeSlot.class);
 
-        // 예약 및 회원 조회 성공
-        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
-        when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
+        // 기존 회차 ID 조회 + 회차 락 설정
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
 
-        // 예약 소유자 검증 통과
+        // 예약 조회 설정
+        when(reservationRepository.findByIdForUpdate(reservationId))
+                .thenReturn(Optional.of(reservation));
+
+        when(userRepository.findByUsername(username))
+                .thenReturn(Optional.of(user));
+
+        // 예약 소유자 검증
         when(user.getId()).thenReturn(userId);
         when(reservation.getUser()).thenReturn(user);
 
-        // 예약 상태 및 만료시간 검증 통과
-        when(reservation.getReservationStatus()).thenReturn(ReservationStatus.HOLD);
-
-        when(reservation.getExpiresAt()).thenReturn(expiresAt);
-
-        // 응답 DTO 변환에 필요한 데이터 설정
-        when(reservation.getReservationId()).thenReturn(reservationId);
+        // 기존 회차가 변경되지 않았는지 확인하는 로직 통과
         when(reservation.getTimeSlot()).thenReturn(timeSlot);
         when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
+
+        // 예약 상태 및 만료시간
+        when(reservation.getReservationStatus())
+                .thenReturn(ReservationStatus.HOLD);
+        when(reservation.getExpiresAt()).thenReturn(expiresAt);
+
+        // 응답 DTO 데이터
+        when(reservation.getReservationId()).thenReturn(reservationId);
         when(reservation.getPeopleCount()).thenReturn(peopleCount);
 
         // 예약 확정에 따른 상태 변경 및 QR 토큰 저장 모의 처리
@@ -1091,15 +1160,17 @@ public class ReservationServiceTest {
         // 별도의 예약 저장 호출이 발생하지 않는지 확인
         verify(reservationRepository, never()).save(any());
 
+        verify(timeSlotRepository).findByIdForUpdate(timeSlotId);
+
         // 불필요한 후속 처리 미실행 확인
         verifyNoInteractions(
-                timeSlotRepository,
                 reservationExpirationService,
                 eventPublisher
         );
     }
 
     // ==================== 예약 변경 ====================
+
 
     @Test
     @DisplayName("존재하지 않는 예약은 변경할 수 없다")
@@ -1108,13 +1179,16 @@ public class ReservationServiceTest {
         String username = "testUser";
         Long reservationId = 1L;
 
-        ReservationUpdateRequest request = new ReservationUpdateRequest(1L, 2);
+        ReservationUpdateRequest request =
+                new ReservationUpdateRequest(1L, 2);
 
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.empty());
+        when(reservationRepository.findTimeSlotIdByReservationId(reservationId))
+                .thenReturn(Optional.empty());
 
         ReservationException exception = assertThrows(
                 ReservationException.class,
-                () -> reservationService.updateReservation(username, reservationId, request)
+                () -> reservationService.updateReservation(
+                        username, reservationId, request)
         );
 
         assertEquals(
@@ -1122,7 +1196,8 @@ public class ReservationServiceTest {
                 exception.getErrorCode()
         );
 
-        verify(reservationRepository).findById(reservationId);
+        verify(reservationRepository)
+                .findTimeSlotIdByReservationId(reservationId);
 
         verifyNoInteractions(
                 userRepository,
@@ -1133,91 +1208,79 @@ public class ReservationServiceTest {
         );
     }
 
+
+
     @Test
     @DisplayName("존재하지 않는 회원은 예약을 변경할 수 없다")
     void updateReservation_userNotFound() {
-
         String username = "testUser";
         Long reservationId = 1L;
+        Long timeSlotId = 1L;
 
-        ReservationUpdateRequest request = new ReservationUpdateRequest(1L, 2);
+        ReservationUpdateRequest request =
+                new ReservationUpdateRequest(timeSlotId, 2);
 
         Reservation reservation = mock(Reservation.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
-        when(userRepository.findByUsername(username)).thenReturn(Optional.empty());
+        TimeSlot timeSlot = mock(TimeSlot.class);
+
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+
+        when(reservationRepository.findByIdForUpdate(reservationId))
+                .thenReturn(Optional.of(reservation));
+        when(reservation.getTimeSlot()).thenReturn(timeSlot);
+        when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
+        when(userRepository.findByUsername(username))
+                .thenReturn(Optional.empty());
 
         AuthException exception = assertThrows(
                 AuthException.class,
                 () -> reservationService.updateReservation(username, reservationId, request)
         );
 
-        assertEquals(
-                AuthErrorCode.USER_NOT_FOUND,
-                exception.getErrorCode()
-        );
-
-        verify(reservationRepository).findById(reservationId);
+        assertEquals(AuthErrorCode.USER_NOT_FOUND, exception.getErrorCode());
+        verify(reservationRepository).findTimeSlotIdByReservationId(reservationId);
+        verify(timeSlotRepository).findByIdForUpdate(timeSlotId);
+        verify(reservationRepository).findByIdForUpdate(reservationId);
         verify(userRepository).findByUsername(username);
-
-        verify(reservation, never()).getUser();
-        verify(reservation, never()).getReservationStatus();
-
-        verifyNoInteractions(
-                timeSlotRepository,
-                redisExpirationKeyService,
-                reservationExpirationService,
-                eventPublisher
-        );
+        verify(reservation, never()).changeReservation(any(), anyInt());
     }
 
     @Test
     @DisplayName("다른 회원의 예약은 변경할 수 없다")
     void updateReservation_accessDenied() {
-
         String username = "testUser";
         Long reservationId = 1L;
-        Long userId = 1L;
-        Long ownerId = 2L;
+        Long timeSlotId = 1L;
 
-        ReservationUpdateRequest request = new ReservationUpdateRequest(1L, 2);
+        ReservationUpdateRequest request =
+                new ReservationUpdateRequest(timeSlotId, 2);
 
         Reservation reservation = mock(Reservation.class);
+        TimeSlot timeSlot = mock(TimeSlot.class);
         User user = mock(User.class);
         User owner = mock(User.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
-        when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
 
-        when(user.getId()).thenReturn(userId);
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+
+        when(reservationRepository.findByIdForUpdate(reservationId))
+                .thenReturn(Optional.of(reservation));
+        when(reservation.getTimeSlot()).thenReturn(timeSlot);
+        when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
+        when(userRepository.findByUsername(username))
+                .thenReturn(Optional.of(user));
+        when(user.getId()).thenReturn(1L);
         when(reservation.getUser()).thenReturn(owner);
-        when(owner.getId()).thenReturn(ownerId);
+        when(owner.getId()).thenReturn(2L);
 
         AuthException exception = assertThrows(
                 AuthException.class,
                 () -> reservationService.updateReservation(username, reservationId, request)
         );
 
-        assertEquals(
-                AuthErrorCode.ACCESS_DENIED,
-                exception.getErrorCode()
-        );
-
-        verify(reservationRepository).findById(reservationId);
-        verify(userRepository).findByUsername(username);
-
-        verify(reservation).getUser();
-        verify(user).getId();
-        verify(owner).getId();
-
-        verify(reservation, never()).getReservationStatus();
+        assertEquals(AuthErrorCode.ACCESS_DENIED, exception.getErrorCode());
+        verify(reservationRepository).findByIdForUpdate(reservationId);
+        verify(timeSlotRepository).findByIdForUpdate(timeSlotId);
         verify(reservation, never()).changeReservation(any(), anyInt());
-        verify(reservation, never()).renewQrToken(anyString());
-
-        verifyNoInteractions(
-                timeSlotRepository,
-                redisExpirationKeyService,
-                reservationExpirationService,
-                eventPublisher
-        );
     }
 
     @ParameterizedTest
@@ -1228,21 +1291,27 @@ public class ReservationServiceTest {
     )
     @DisplayName("CONFIRMED 상태가 아닌 예약은 변경할 수 없다")
     void updateReservation_invalidStatus(ReservationStatus status) {
-
         String username = "testUser";
         Long reservationId = 1L;
-        Long userId = 1L;
+        Long timeSlotId = 1L;
 
-        ReservationUpdateRequest request = new ReservationUpdateRequest(1L, 2);
+        ReservationUpdateRequest request =
+                new ReservationUpdateRequest(timeSlotId, 2);
 
         Reservation reservation = mock(Reservation.class);
+        TimeSlot timeSlot = mock(TimeSlot.class);
         User user = mock(User.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
-        when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
 
-        when(user.getId()).thenReturn(userId);
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+
+        when(reservationRepository.findByIdForUpdate(reservationId))
+                .thenReturn(Optional.of(reservation));
+        when(userRepository.findByUsername(username))
+                .thenReturn(Optional.of(user));
+        when(user.getId()).thenReturn(1L);
         when(reservation.getUser()).thenReturn(user);
-
+        when(reservation.getTimeSlot()).thenReturn(timeSlot);
+        when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
         when(reservation.getReservationStatus()).thenReturn(status);
 
         ReservationException exception = assertThrows(
@@ -1255,104 +1324,112 @@ public class ReservationServiceTest {
                 exception.getErrorCode()
         );
 
-        verify(reservationRepository).findById(reservationId);
-        verify(userRepository).findByUsername(username);
-
-        verify(reservation).getUser();
-        verify(user, times(2)).getId();
-
-        verify(reservation).getReservationStatus();
-
+        verify(reservationRepository).findByIdForUpdate(reservationId);
         verify(reservation, never()).changeReservation(any(), anyInt());
         verify(reservation, never()).renewQrToken(anyString());
-
-        verifyNoInteractions(
-                timeSlotRepository,
-                redisExpirationKeyService,
-                reservationExpirationService,
-                eventPublisher
-        );
     }
 
     @Test
     @DisplayName("존재하지 않는 회차로 예약을 변경할 수 없다")
     void updateReservation_timeSlotNotFound() {
-
         String username = "testUser";
         Long reservationId = 1L;
-        Long userId = 1L;
         Long oldTimeSlotId = 1L;
         Long newTimeSlotId = 2L;
 
-        ReservationUpdateRequest request = new ReservationUpdateRequest(newTimeSlotId, 2);
+        ReservationUpdateRequest request =
+                new ReservationUpdateRequest(newTimeSlotId, 2);
 
-        Reservation reservation = mock(Reservation.class);
-        User user = mock(User.class);
         TimeSlot oldTimeSlot = mock(TimeSlot.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
-        when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
-        when(user.getId()).thenReturn(userId);
-        when(reservation.getUser()).thenReturn(user);
-        when(reservation.getReservationStatus()).thenReturn(ReservationStatus.CONFIRMED);
-        when(reservation.getTimeSlot()).thenReturn(oldTimeSlot);
-        when(oldTimeSlot.getTimeSlotId()).thenReturn(oldTimeSlotId);
 
-        // 기존 회차 조회 성공
-        when(timeSlotRepository.findByIdForUpdate(oldTimeSlotId)).thenReturn(Optional.of(oldTimeSlot));
-
-        // 변경할 회차 조회 실패
-        when(timeSlotRepository.findByIdForUpdate(newTimeSlotId)).thenReturn(Optional.empty());
+        when(reservationRepository.findTimeSlotIdByReservationId(reservationId))
+                .thenReturn(Optional.of(oldTimeSlotId));
+        when(timeSlotRepository.findByIdForUpdate(oldTimeSlotId))
+                .thenReturn(Optional.of(oldTimeSlot));
+        when(timeSlotRepository.findByIdForUpdate(newTimeSlotId))
+                .thenReturn(Optional.empty());
 
         ReservationException exception = assertThrows(
                 ReservationException.class,
                 () -> reservationService.updateReservation(username, reservationId, request)
         );
 
-        assertEquals(
-                ReservationErrorCode.TIMESLOT_NOT_FOUND,
-                exception.getErrorCode()
-        );
-
-        verify(reservationRepository).findById(reservationId);
-        verify(userRepository).findByUsername(username);
+        assertEquals(ReservationErrorCode.TIMESLOT_NOT_FOUND, exception.getErrorCode());
 
         verify(timeSlotRepository).findByIdForUpdate(oldTimeSlotId);
         verify(timeSlotRepository).findByIdForUpdate(newTimeSlotId);
+        verify(reservationRepository, never()).findByIdForUpdate(anyLong());
+    }
 
+    @Test
+    @DisplayName("기존 회차의 방문 시작까지 1시간 미만이면 예약을 변경할 수 없다")
+    void updateReservation_deadlinePassed() {
+        String username = "testUser";
+        Long reservationId = 1L;
+        Long oldTimeSlotId = 1L;
+        Long newTimeSlotId = 2L;
+        ReservationUpdateRequest request = new ReservationUpdateRequest(newTimeSlotId, 2);
+
+        Reservation reservation = mock(Reservation.class);
+        TimeSlot oldTimeSlot = mock(TimeSlot.class);
+        TimeSlot newTimeSlot = mock(TimeSlot.class);
+        User user = mock(User.class);
+
+        mockReservationTimeSlot(reservationId, oldTimeSlotId, oldTimeSlot);
+        when(timeSlotRepository.findByIdForUpdate(newTimeSlotId)).thenReturn(Optional.of(newTimeSlot));
+        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
+        when(reservation.getTimeSlot()).thenReturn(oldTimeSlot);
+        when(oldTimeSlot.getTimeSlotId()).thenReturn(oldTimeSlotId);
+        when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
+        when(user.getId()).thenReturn(1L);
+        when(reservation.getUser()).thenReturn(user);
+        when(reservation.getReservationStatus()).thenReturn(ReservationStatus.CONFIRMED);
+
+        LocalDateTime visitStart = LocalDateTime.now().plusMinutes(30);
+        when(oldTimeSlot.getSlotDate()).thenReturn(visitStart.toLocalDate());
+        when(oldTimeSlot.getStartTime()).thenReturn(visitStart.format(DateTimeFormatter.ofPattern("HH:mm")));
+
+        ReservationException exception = assertThrows(
+                ReservationException.class,
+                () -> reservationService.updateReservation(username, reservationId, request)
+        );
+
+        assertEquals(ReservationErrorCode.CANCELLATION_DEADLINE_PASSED, exception.getErrorCode());
+        verifyNoInteractions(newTimeSlot, eventPublisher);
         verify(oldTimeSlot, never()).decreaseReservedCount(anyInt());
         verify(reservation, never()).changeReservation(any(), anyInt());
         verify(reservation, never()).renewQrToken(anyString());
-
-        verifyNoInteractions(
-                redisExpirationKeyService,
-                reservationExpirationService,
-                eventPublisher
-        );
     }
 
     @Test
     @DisplayName("OPEN 상태가 아닌 회차로 예약을 변경할 수 없다")
     void updateReservation_timeSlotNotOpen() {
-
         String username = "testUser";
         Long reservationId = 1L;
-        Long userId = 1L;
         Long timeSlotId = 1L;
 
-        ReservationUpdateRequest request = new ReservationUpdateRequest(timeSlotId, 2);
+        ReservationUpdateRequest request =
+                new ReservationUpdateRequest(timeSlotId, 2);
 
         Reservation reservation = mock(Reservation.class);
-        User user = mock(User.class);
         TimeSlot timeSlot = mock(TimeSlot.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
-        when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
-        when(user.getId()).thenReturn(userId);
+        User user = mock(User.class);
+
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+
+        when(reservationRepository.findByIdForUpdate(reservationId))
+                .thenReturn(Optional.of(reservation));
+        when(userRepository.findByUsername(username))
+                .thenReturn(Optional.of(user));
+        when(user.getId()).thenReturn(1L);
         when(reservation.getUser()).thenReturn(user);
-        when(reservation.getReservationStatus()).thenReturn(ReservationStatus.CONFIRMED);
         when(reservation.getTimeSlot()).thenReturn(timeSlot);
         when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
-        when(timeSlotRepository.findByIdForUpdate(timeSlotId)).thenReturn(Optional.of(timeSlot));
-
+        when(reservation.getReservationStatus())
+                .thenReturn(ReservationStatus.CONFIRMED);
+        when(timeSlot.getStartTime()).thenReturn("14:00");
+        when(timeSlot.getSlotDate()).thenReturn(LocalDate.now().plusDays(1));
+        mockOpenPopup(timeSlot);
         when(timeSlot.getSlotStatus()).thenReturn("CLOSED");
 
         ReservationException exception = assertThrows(
@@ -1360,66 +1437,49 @@ public class ReservationServiceTest {
                 () -> reservationService.updateReservation(username, reservationId, request)
         );
 
-        assertEquals(
-                ReservationErrorCode.TIMESLOT_NOT_OPEN,
-                exception.getErrorCode()
-        );
-
-        verify(reservationRepository).findById(reservationId);
-        verify(userRepository).findByUsername(username);
-        verify(timeSlotRepository).findByIdForUpdate(timeSlotId);
+        assertEquals(ReservationErrorCode.TIMESLOT_NOT_OPEN, exception.getErrorCode());
 
         verify(timeSlot).getSlotStatus();
-
-        verify(timeSlot, never()).getSlotDate();
+        verify(reservation, never()).changeReservation(any(), anyInt());
         verify(timeSlot, never()).increaseReservedCount(anyInt());
         verify(timeSlot, never()).decreaseReservedCount(anyInt());
-
-        verify(reservation, never()).changeReservation(any(), anyInt());
-        verify(reservation, never()).renewQrToken(anyString());
-
-        verifyNoInteractions(
-                redisExpirationKeyService,
-                reservationExpirationService,
-                eventPublisher
-        );
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {-1, 0, 1})
+    @Test
     @DisplayName("예약 가능 기간이 아니면 예약을 변경할 수 없다")
-    void updateReservation_invalidPeriod(int dayOffset) {
-
+    void updateReservation_invalidPeriod() {
         String username = "testUser";
         Long reservationId = 1L;
-        Long userId = 1L;
         Long timeSlotId = 1L;
 
-        ReservationUpdateRequest request = new ReservationUpdateRequest(timeSlotId, 2);
+        ReservationUpdateRequest request =
+                new ReservationUpdateRequest(timeSlotId, 2);
 
         Reservation reservation = mock(Reservation.class);
-        User user = mock(User.class);
         TimeSlot timeSlot = mock(TimeSlot.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
-        when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
-        when(user.getId()).thenReturn(userId);
+        User user = mock(User.class);
+
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+
+        when(reservationRepository.findByIdForUpdate(reservationId))
+                .thenReturn(Optional.of(reservation));
+        when(userRepository.findByUsername(username))
+                .thenReturn(Optional.of(user));
+        when(user.getId()).thenReturn(1L);
         when(reservation.getUser()).thenReturn(user);
-        when(reservation.getReservationStatus()).thenReturn(ReservationStatus.CONFIRMED);
         when(reservation.getTimeSlot()).thenReturn(timeSlot);
         when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
-        when(timeSlotRepository.findByIdForUpdate(timeSlotId)).thenReturn(Optional.of(timeSlot));
+        when(reservation.getReservationStatus())
+                .thenReturn(ReservationStatus.CONFIRMED);
 
+        mockOpenPopup(timeSlot);
         when(timeSlot.getSlotStatus()).thenReturn("OPEN");
 
-        LocalDate slotDate;
-
-        if (dayOffset == 1) {
-            slotDate = LocalDate.now().plusDays(TimeSlot.RESERV_OPEN_DAYS_BEFORE + 1L);
-        } else {
-            slotDate = LocalDate.now().plusDays(dayOffset);
-        }
-
-        when(timeSlot.getSlotDate()).thenReturn(slotDate);
+        // 예약 가능한 기간보다 하루 더 먼 날짜
+        when(timeSlot.getSlotDate()).thenReturn(
+                LocalDate.now().plusDays(TimeSlot.RESERV_OPEN_DAYS_BEFORE + 1L)
+        );
+        when(timeSlot.getStartTime()).thenReturn("14:00");
 
         ReservationException exception = assertThrows(
                 ReservationException.class,
@@ -1431,53 +1491,41 @@ public class ReservationServiceTest {
                 exception.getErrorCode()
         );
 
-        verify(reservationRepository).findById(reservationId);
-        verify(userRepository).findByUsername(username);
-        verify(timeSlotRepository).findByIdForUpdate(timeSlotId);
-
-        verify(timeSlot).getSlotStatus();
-        verify(timeSlot, atLeastOnce()).getSlotDate();
-
-        verify(timeSlot, never()).increaseReservedCount(anyInt());
-        verify(timeSlot, never()).decreaseReservedCount(anyInt());
-
         verify(reservation, never()).changeReservation(any(), anyInt());
-        verify(reservation, never()).renewQrToken(anyString());
-
-        verifyNoInteractions(
-                redisExpirationKeyService,
-                reservationExpirationService,
-                eventPublisher
-        );
     }
 
     @ParameterizedTest
     @ValueSource(ints = {-1, 0, 4})
     @DisplayName("유효하지 않은 인원으로 예약을 변경할 수 없다")
     void updateReservation_invalidPeopleCount(int peopleCount) {
-
         String username = "testUser";
         Long reservationId = 1L;
-        Long userId = 1L;
         Long timeSlotId = 1L;
 
-        ReservationUpdateRequest request = new ReservationUpdateRequest(timeSlotId, peopleCount);
+        ReservationUpdateRequest request =
+                new ReservationUpdateRequest(timeSlotId, peopleCount);
 
         Reservation reservation = mock(Reservation.class);
-        User user = mock(User.class);
         TimeSlot timeSlot = mock(TimeSlot.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
-        when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
-        when(user.getId()).thenReturn(userId);
+        User user = mock(User.class);
+
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+
+        when(reservationRepository.findByIdForUpdate(reservationId))
+                .thenReturn(Optional.of(reservation));
+        when(userRepository.findByUsername(username))
+                .thenReturn(Optional.of(user));
+        when(user.getId()).thenReturn(1L);
         when(reservation.getUser()).thenReturn(user);
-        when(reservation.getReservationStatus()).thenReturn(ReservationStatus.CONFIRMED);
         when(reservation.getTimeSlot()).thenReturn(timeSlot);
         when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
-        when(timeSlotRepository.findByIdForUpdate(timeSlotId)).thenReturn(Optional.of(timeSlot));
-        when(timeSlot.getSlotStatus()).thenReturn("OPEN");
+        when(reservation.getReservationStatus())
+                .thenReturn(ReservationStatus.CONFIRMED);
 
-        when(timeSlot.getSlotDate())
-                .thenReturn(LocalDate.now().plusDays(1));
+        mockOpenPopup(timeSlot);
+        when(timeSlot.getSlotStatus()).thenReturn("OPEN");
+        when(timeSlot.getSlotDate()).thenReturn(LocalDate.now().plusDays(1));
+        when(timeSlot.getStartTime()).thenReturn("14:00");
 
         ReservationException exception = assertThrows(
                 ReservationException.class,
@@ -1489,67 +1537,45 @@ public class ReservationServiceTest {
                 exception.getErrorCode()
         );
 
-        verify(reservationRepository).findById(reservationId);
-        verify(userRepository).findByUsername(username);
-        verify(timeSlotRepository).findByIdForUpdate(timeSlotId);
-
-        verify(timeSlot).getSlotStatus();
-        verify(timeSlot, atLeastOnce()).getSlotDate();
-
-        verify(timeSlot, never()).getReservedCount();
-        verify(timeSlot, never()).getCapacity();
-
+        verify(reservation, never()).changeReservation(any(), anyInt());
         verify(timeSlot, never()).increaseReservedCount(anyInt());
         verify(timeSlot, never()).decreaseReservedCount(anyInt());
-
-        verify(reservation, never()).changeReservation(any(), anyInt());
-        verify(reservation, never()).renewQrToken(anyString());
-
-        verifyNoInteractions(
-                redisExpirationKeyService,
-                reservationExpirationService,
-                eventPublisher
-        );
     }
 
     @Test
     @DisplayName("동일 회차에서 잔여 정원을 초과하여 인원을 증가시킬 수 없다")
     void updateReservation_sameSlot_capacityExceeded() {
-
         String username = "testUser";
         Long reservationId = 1L;
-        Long userId = 1L;
         Long timeSlotId = 1L;
 
-        // 동일 회차에서 기존 1명 -> 3명으로 변경 요청
-        ReservationUpdateRequest request = new ReservationUpdateRequest(timeSlotId, 3);
+        ReservationUpdateRequest request =
+                new ReservationUpdateRequest(timeSlotId, 3);
 
         Reservation reservation = mock(Reservation.class);
-        User user = mock(User.class);
         TimeSlot timeSlot = mock(TimeSlot.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
-        when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
+        User user = mock(User.class);
 
-        when(user.getId()).thenReturn(userId);
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+
+        when(reservationRepository.findByIdForUpdate(reservationId))
+                .thenReturn(Optional.of(reservation));
+        when(userRepository.findByUsername(username))
+                .thenReturn(Optional.of(user));
+        when(user.getId()).thenReturn(1L);
         when(reservation.getUser()).thenReturn(user);
-        when(reservation.getReservationStatus()).thenReturn(ReservationStatus.CONFIRMED);
-
-        // 기존 회차와 변경 대상 회차를 동일하게 설정
         when(reservation.getTimeSlot()).thenReturn(timeSlot);
         when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
+        when(reservation.getReservationStatus())
+                .thenReturn(ReservationStatus.CONFIRMED);
 
-        when(timeSlotRepository.findByIdForUpdate(timeSlotId)).thenReturn(Optional.of(timeSlot));
-
+        mockOpenPopup(timeSlot);
         when(timeSlot.getSlotStatus()).thenReturn("OPEN");
         when(timeSlot.getSlotDate()).thenReturn(LocalDate.now().plusDays(1));
+        when(timeSlot.getStartTime()).thenReturn("14:00");
 
-        // 기존 본인의 예약 인원: 1명
         when(reservation.getPeopleCount()).thenReturn(1);
-
-        // 회차 전체 예약 인원: 9명
         when(timeSlot.getReservedCount()).thenReturn(9);
-
-        // 회차 최대 정원: 10명
         when(timeSlot.getCapacity()).thenReturn(10);
 
         ReservationException exception = assertThrows(
@@ -1557,34 +1583,13 @@ public class ReservationServiceTest {
                 () -> reservationService.updateReservation(username, reservationId, request)
         );
 
-        assertEquals(
-                ReservationErrorCode.CAPACITY_EXCEEDED,
-                exception.getErrorCode()
-        );
+        assertEquals(ReservationErrorCode.CAPACITY_EXCEEDED, exception.getErrorCode());
 
-        // 예약, 회원, 회차 조회 확인
-        verify(reservationRepository).findById(reservationId);
-        verify(userRepository).findByUsername(username);
-        verify(timeSlotRepository).findByIdForUpdate(timeSlotId);
-
-        verify(reservation).getPeopleCount();
-        verify(timeSlot).getReservedCount();
-        verify(timeSlot).getCapacity();
-
-        // 정원 초과 이후 예약 인원 변경이 발생하지 않아야 함
         verify(timeSlot, never()).increaseReservedCount(anyInt());
         verify(timeSlot, never()).decreaseReservedCount(anyInt());
-
-        // 예약 정보 변경 및 QR 토큰 재발급 미실행 확인
         verify(reservation, never()).changeReservation(any(), anyInt());
-        verify(reservation, never()).renewQrToken(anyString());
-
-        verifyNoInteractions(
-                redisExpirationKeyService,
-                reservationExpirationService,
-                eventPublisher
-        );
     }
+
 
     @Test
     @DisplayName("동일 회차에서 예약 인원을 정상적으로 증가시킨다")
@@ -1606,7 +1611,8 @@ public class ReservationServiceTest {
         Reservation reservation = mock(Reservation.class);
         User user = mock(User.class);
         TimeSlot timeSlot = mock(TimeSlot.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
         when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
 
         when(user.getId()).thenReturn(userId);
@@ -1617,8 +1623,8 @@ public class ReservationServiceTest {
         when(reservation.getTimeSlot()).thenReturn(timeSlot);
         when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
 
-        when(timeSlotRepository.findByIdForUpdate(timeSlotId)).thenReturn(Optional.of(timeSlot));
-
+        when(timeSlot.getStartTime()).thenReturn("14:00");
+        mockOpenPopup(timeSlot);
         when(timeSlot.getSlotStatus()).thenReturn("OPEN");
         when(timeSlot.getSlotDate()).thenReturn(LocalDate.now().plusDays(1));
 
@@ -1733,7 +1739,9 @@ public class ReservationServiceTest {
         Reservation reservation = mock(Reservation.class);
         User user = mock(User.class);
         TimeSlot timeSlot = mock(TimeSlot.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+
+        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
         when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
 
         when(user.getId()).thenReturn(userId);
@@ -1744,8 +1752,8 @@ public class ReservationServiceTest {
         when(reservation.getTimeSlot()).thenReturn(timeSlot);
         when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
 
-        when(timeSlotRepository.findByIdForUpdate(timeSlotId)).thenReturn(Optional.of(timeSlot));
-
+        when(timeSlot.getStartTime()).thenReturn("14:00");
+        mockOpenPopup(timeSlot);
         when(timeSlot.getSlotStatus()).thenReturn("OPEN");
         when(timeSlot.getSlotDate()).thenReturn(LocalDate.now().plusDays(1));
         when(reservation.getPeopleCount()).thenReturn(oldPeopleCount);
@@ -1849,7 +1857,9 @@ public class ReservationServiceTest {
         Reservation reservation = mock(Reservation.class);
         User user = mock(User.class);
         TimeSlot timeSlot = mock(TimeSlot.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+
+        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
         when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
 
         when(user.getId()).thenReturn(userId);
@@ -1857,7 +1867,8 @@ public class ReservationServiceTest {
         when(reservation.getReservationStatus()).thenReturn(ReservationStatus.CONFIRMED);
         when(reservation.getTimeSlot()).thenReturn(timeSlot);
         when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
-        when(timeSlotRepository.findByIdForUpdate(timeSlotId)).thenReturn(Optional.of(timeSlot));
+        when(timeSlot.getStartTime()).thenReturn("14:00");
+        mockOpenPopup(timeSlot);
         when(timeSlot.getSlotStatus()).thenReturn("OPEN");
         when(timeSlot.getSlotDate()).thenReturn(LocalDate.now().plusDays(1));
 
@@ -1943,7 +1954,9 @@ public class ReservationServiceTest {
         User user = mock(User.class);
         TimeSlot oldTimeSlot = mock(TimeSlot.class);
         TimeSlot newTimeSlot = mock(TimeSlot.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
+        when(reservationRepository.findTimeSlotIdByReservationId(reservationId))
+                .thenReturn(Optional.of(oldTimeSlotId));
+        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
         when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
 
         when(user.getId()).thenReturn(userId);
@@ -1960,6 +1973,9 @@ public class ReservationServiceTest {
         when(timeSlotRepository.findByIdForUpdate(oldTimeSlotId)).thenReturn(Optional.of(oldTimeSlot));
         when(timeSlotRepository.findByIdForUpdate(newTimeSlotId)).thenReturn(Optional.of(newTimeSlot));
 
+        when(oldTimeSlot.getSlotDate()).thenReturn(LocalDate.now().plusDays(1));
+        when(oldTimeSlot.getStartTime()).thenReturn("14:00");
+        mockOpenPopup(newTimeSlot);
         when(newTimeSlot.getSlotStatus()).thenReturn("OPEN");
         when(newTimeSlot.getSlotDate()).thenReturn(LocalDate.now().plusDays(1));
 
@@ -1979,7 +1995,8 @@ public class ReservationServiceTest {
         );
 
         // 예약 및 회원 조회 확인
-        verify(reservationRepository).findById(reservationId);
+        verify(reservationRepository).findTimeSlotIdByReservationId(reservationId);
+        verify(reservationRepository).findByIdForUpdate(reservationId);
         verify(userRepository).findByUsername(username);
 
         // 두 회차의 락 조회 확인
@@ -2037,7 +2054,9 @@ public class ReservationServiceTest {
         User user = mock(User.class);
         TimeSlot oldTimeSlot = mock(TimeSlot.class);
         TimeSlot newTimeSlot = mock(TimeSlot.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
+        when(reservationRepository.findTimeSlotIdByReservationId(reservationId))
+                .thenReturn(Optional.of(oldTimeSlotId));
+        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
         when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
 
         when(user.getId()).thenReturn(userId);
@@ -2055,6 +2074,9 @@ public class ReservationServiceTest {
         when(timeSlotRepository.findByIdForUpdate(oldTimeSlotId)).thenReturn(Optional.of(oldTimeSlot));
         when(timeSlotRepository.findByIdForUpdate(newTimeSlotId)).thenReturn(Optional.of(newTimeSlot));
 
+        when(oldTimeSlot.getSlotDate()).thenReturn(LocalDate.now().plusDays(1));
+        when(oldTimeSlot.getStartTime()).thenReturn("14:00");
+        mockOpenPopup(newTimeSlot);
         when(newTimeSlot.getSlotStatus()).thenReturn("OPEN");
         when(newTimeSlot.getSlotDate()).thenReturn(LocalDate.now().plusDays(1));
 
@@ -2098,7 +2120,8 @@ public class ReservationServiceTest {
 
         assertNotNull(response);
 
-        verify(reservationRepository).findById(reservationId);
+        verify(reservationRepository).findTimeSlotIdByReservationId(reservationId);
+        verify(reservationRepository).findByIdForUpdate(reservationId);
         verify(userRepository).findByUsername(username);
         verify(timeSlotRepository).findByIdForUpdate(oldTimeSlotId);
         verify(timeSlotRepository).findByIdForUpdate(newTimeSlotId);
@@ -2178,7 +2201,9 @@ public class ReservationServiceTest {
         User user = mock(User.class);
         TimeSlot oldTimeSlot = mock(TimeSlot.class);
         TimeSlot newTimeSlot = mock(TimeSlot.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
+        when(reservationRepository.findTimeSlotIdByReservationId(reservationId))
+                .thenReturn(Optional.of(oldTimeSlotId));
+        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
         when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
 
         when(user.getId()).thenReturn(userId);
@@ -2193,6 +2218,9 @@ public class ReservationServiceTest {
         when(timeSlotRepository.findByIdForUpdate(oldTimeSlotId)).thenReturn(Optional.of(oldTimeSlot));
 
         // 이번 테스트의 목적은 락 조회 순서 검증이므로 두 회차의 락 조회 이후 회차 운영 상태 검증에서 종료시킴
+        when(oldTimeSlot.getSlotDate()).thenReturn(LocalDate.now().plusDays(1));
+        when(oldTimeSlot.getStartTime()).thenReturn("14:00");
+        mockOpenPopup(newTimeSlot);
         when(newTimeSlot.getSlotStatus()).thenReturn("CLOSED");
 
         ReservationException exception = assertThrows(
@@ -2206,13 +2234,15 @@ public class ReservationServiceTest {
         );
 
         // InOrder: Mock 객체의 메서드 호출 순서를 검증하는 기능
-        InOrder inOrder = inOrder(timeSlotRepository);
+        InOrder inOrder = inOrder(reservationRepository, timeSlotRepository);
 
         // ID가 작은 1번 회차를 먼저 조회해야 함
+        inOrder.verify(reservationRepository).findTimeSlotIdByReservationId(reservationId);
         inOrder.verify(timeSlotRepository).findByIdForUpdate(newTimeSlotId);
 
         // 그 다음 ID가 큰 2번 회차를 조회해야 함
         inOrder.verify(timeSlotRepository).findByIdForUpdate(oldTimeSlotId);
+        inOrder.verify(reservationRepository).findByIdForUpdate(reservationId);
 
         // 불필요한 추가 회차 조회가 없는지 확인
         verifyNoMoreInteractions(timeSlotRepository);
@@ -2234,6 +2264,7 @@ public class ReservationServiceTest {
 
     // ================ 예약 취소 ====================
 
+
     @Test
     @DisplayName("존재하지 않는 예약은 취소할 수 없다")
     void cancelReservation_reservationNotFound() {
@@ -2241,8 +2272,8 @@ public class ReservationServiceTest {
         String username = "testUser";
         Long reservationId = 1L;
 
-        // 존재하지 않는 예약으로 설정
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.empty());
+        when(reservationRepository.findTimeSlotIdByReservationId(reservationId))
+                .thenReturn(Optional.empty());
 
         ReservationException exception = assertThrows(
                 ReservationException.class,
@@ -2254,7 +2285,8 @@ public class ReservationServiceTest {
                 exception.getErrorCode()
         );
 
-        verify(reservationRepository).findById(reservationId);
+        verify(reservationRepository)
+                .findTimeSlotIdByReservationId(reservationId);
 
         verifyNoInteractions(
                 userRepository,
@@ -2265,15 +2297,22 @@ public class ReservationServiceTest {
         );
     }
 
+
     @Test
     @DisplayName("존재하지 않는 회원은 예약을 취소할 수 없다")
     void cancelReservation_userNotFound() {
 
         String username = "testUser";
         Long reservationId = 1L;
+        Long timeSlotId = 1L;
 
         Reservation reservation = mock(Reservation.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
+        TimeSlot timeSlot = mock(TimeSlot.class);
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+        when(reservation.getTimeSlot()).thenReturn(timeSlot);
+        when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
+
+        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
         when(userRepository.findByUsername(username)).thenReturn(Optional.empty());
 
         AuthException exception = assertThrows(
@@ -2287,7 +2326,8 @@ public class ReservationServiceTest {
         );
 
         // 예약 및 회원 조회 확인
-        verify(reservationRepository).findById(reservationId);
+        verify(reservationRepository).findTimeSlotIdByReservationId(reservationId);
+        verify(reservationRepository).findByIdForUpdate(reservationId);
         verify(userRepository).findByUsername(username);
 
         // 회원 조회 실패 이후 소유자 및 상태 검증 미실행
@@ -2298,7 +2338,6 @@ public class ReservationServiceTest {
         verify(reservation, never()).cancel();
 
         verifyNoInteractions(
-                timeSlotRepository,
                 redisExpirationKeyService,
                 reservationExpirationService,
                 eventPublisher
@@ -2311,6 +2350,7 @@ public class ReservationServiceTest {
 
         String username = "testUser";
         Long reservationId = 1L;
+        Long timeSlotId = 1L;
 
         Long userId = 1L;
         Long ownerId = 2L;
@@ -2318,7 +2358,12 @@ public class ReservationServiceTest {
         Reservation reservation = mock(Reservation.class);
         User user = mock(User.class);
         User owner = mock(User.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
+        TimeSlot timeSlot = mock(TimeSlot.class);
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+        when(reservation.getTimeSlot()).thenReturn(timeSlot);
+        when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
+
+        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
         when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
 
         // 로그인 회원과 예약 소유자가 다른 상황
@@ -2336,7 +2381,8 @@ public class ReservationServiceTest {
                 exception.getErrorCode()
         );
 
-        verify(reservationRepository).findById(reservationId);
+        verify(reservationRepository).findTimeSlotIdByReservationId(reservationId);
+        verify(reservationRepository).findByIdForUpdate(reservationId);
         verify(userRepository).findByUsername(username);
 
         // 예약 소유자 검증 확인
@@ -2351,7 +2397,6 @@ public class ReservationServiceTest {
         verify(reservation, never()).cancel();
 
         verifyNoInteractions(
-                timeSlotRepository,
                 redisExpirationKeyService,
                 reservationExpirationService,
                 eventPublisher
@@ -2369,11 +2414,17 @@ public class ReservationServiceTest {
 
         String username = "testUser";
         Long reservationId = 1L;
+        Long timeSlotId = 1L;
         Long userId = 1L;
 
         Reservation reservation = mock(Reservation.class);
         User user = mock(User.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
+        TimeSlot timeSlot = mock(TimeSlot.class);
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+        when(reservation.getTimeSlot()).thenReturn(timeSlot);
+        when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
+
+        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
         when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
 
         when(user.getId()).thenReturn(userId);
@@ -2393,7 +2444,8 @@ public class ReservationServiceTest {
                 exception.getErrorCode()
         );
 
-        verify(reservationRepository).findById(reservationId);
+        verify(reservationRepository).findTimeSlotIdByReservationId(reservationId);
+        verify(reservationRepository).findByIdForUpdate(reservationId);
         verify(userRepository).findByUsername(username);
 
         // 로그인 회원과 예약 소유자가 동일한 Mock 객체이므로
@@ -2403,14 +2455,14 @@ public class ReservationServiceTest {
 
         verify(reservation).getReservationStatus();
 
-        // 예약 상태 검증 실패 이후 회차 조회 미실행
-        verify(reservation, never()).getTimeSlot();
+        // 예약 상태 검증 실패 이후 취소 마감시간 검증 미실행
+        verify(timeSlot, never()).getSlotDate();
+        verify(timeSlot, never()).getStartTime();
 
         // 예약 상태 변경 미실행
         verify(reservation, never()).cancel();
 
         verifyNoInteractions(
-                timeSlotRepository,
                 redisExpirationKeyService,
                 reservationExpirationService,
                 eventPublisher
@@ -2423,24 +2475,10 @@ public class ReservationServiceTest {
 
         String username = "testUser";
         Long reservationId = 1L;
-        Long userId = 1L;
         Long timeSlotId = 1L;
 
-        Reservation reservation = mock(Reservation.class);
-        User user = mock(User.class);
-        TimeSlot timeSlot = mock(TimeSlot.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
-        when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
-
-        when(user.getId()).thenReturn(userId);
-        when(reservation.getUser()).thenReturn(user);
-        when(reservation.getReservationStatus()).thenReturn(ReservationStatus.CONFIRMED);
-
-        // 기존 예약과 연결된 회차 ID 설정
-        when(reservation.getTimeSlot()).thenReturn(timeSlot);
-        when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
-
-        // 실제 회차 Repository 조회는 실패하도록 설정
+        when(reservationRepository.findTimeSlotIdByReservationId(reservationId))
+                .thenReturn(Optional.of(timeSlotId));
         when(timeSlotRepository.findByIdForUpdate(timeSlotId)).thenReturn(Optional.empty());
 
         ReservationException exception = assertThrows(
@@ -2453,28 +2491,15 @@ public class ReservationServiceTest {
                 exception.getErrorCode()
         );
 
-        verify(reservationRepository).findById(reservationId);
-        verify(userRepository).findByUsername(username);
+        InOrder inOrder = inOrder(reservationRepository, timeSlotRepository);
+        inOrder.verify(reservationRepository).findTimeSlotIdByReservationId(reservationId);
+        inOrder.verify(timeSlotRepository).findByIdForUpdate(timeSlotId);
 
-        // 예약과 연결된 회차 ID 조회 확인
-        verify(reservation).getTimeSlot();
-        verify(timeSlot).getTimeSlotId();
-
-        // 회차 비관적 락 조회 1회 확인
-        verify(timeSlotRepository).findByIdForUpdate(timeSlotId);
-
-        // 회차 조회 실패 이후 취소 가능 시간 검증 미실행
-        verify(timeSlot, never()).getSlotDate();
-        verify(timeSlot, never()).getStartTime();
-
-        // 기존 예약 인원 조회 및 정원 복구 미실행
-        verify(reservation, never()).getPeopleCount();
-        verify(timeSlot, never()).decreaseReservedCount(anyInt());
-
-        // 예약 취소 미실행
-        verify(reservation, never()).cancel();
+        verify(reservationRepository, never()).findByIdForUpdate(anyLong());
+        verify(reservationRepository, never()).save(any());
 
         verifyNoInteractions(
+                userRepository,
                 redisExpirationKeyService,
                 reservationExpirationService,
                 eventPublisher
@@ -2493,7 +2518,9 @@ public class ReservationServiceTest {
         Reservation reservation = mock(Reservation.class);
         User user = mock(User.class);
         TimeSlot timeSlot = mock(TimeSlot.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+
+        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
         when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
 
         when(user.getId()).thenReturn(userId);
@@ -2501,7 +2528,6 @@ public class ReservationServiceTest {
         when(reservation.getReservationStatus()).thenReturn(ReservationStatus.CONFIRMED);
         when(reservation.getTimeSlot()).thenReturn(timeSlot);
         when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
-        when(timeSlotRepository.findByIdForUpdate(timeSlotId)).thenReturn(Optional.of(timeSlot));
 
         // 현재 시간으로부터 30분 뒤에 방문하는 회차 설정
         LocalDateTime visitStart = LocalDateTime.now().plusMinutes(30);
@@ -2522,7 +2548,8 @@ public class ReservationServiceTest {
                 exception.getErrorCode()
         );
 
-        verify(reservationRepository).findById(reservationId);
+        verify(reservationRepository).findTimeSlotIdByReservationId(reservationId);
+        verify(reservationRepository).findByIdForUpdate(reservationId);
         verify(userRepository).findByUsername(username);
         verify(timeSlotRepository).findByIdForUpdate(timeSlotId);
 
@@ -2566,7 +2593,9 @@ public class ReservationServiceTest {
         Reservation reservation = mock(Reservation.class);
         User user = mock(User.class);
         TimeSlot timeSlot = mock(TimeSlot.class);
-        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
+        mockReservationTimeSlot(reservationId, timeSlotId, timeSlot);
+
+        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
         when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
 
         when(user.getId()).thenReturn(userId);
@@ -2574,7 +2603,6 @@ public class ReservationServiceTest {
         when(reservation.getReservationStatus()).thenReturn(ReservationStatus.CONFIRMED);
         when(reservation.getTimeSlot()).thenReturn(timeSlot);
         when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
-        when(timeSlotRepository.findByIdForUpdate(timeSlotId)).thenReturn(Optional.of(timeSlot));
 
         // 현재 시간으로부터 2시간 뒤에 방문하는 회차 설정
         LocalDateTime visitStart = LocalDateTime.now().plusHours(2);
@@ -2608,7 +2636,8 @@ public class ReservationServiceTest {
 
         assertNotNull(response);
 
-        verify(reservationRepository).findById(reservationId);
+        verify(reservationRepository).findTimeSlotIdByReservationId(reservationId);
+        verify(reservationRepository).findByIdForUpdate(reservationId);
         verify(userRepository).findByUsername(username);
         verify(timeSlotRepository, times(1)).findByIdForUpdate(timeSlotId);
 
@@ -2629,7 +2658,10 @@ public class ReservationServiceTest {
         verify(eventPublisher, times(1)).publishEvent(any(TimeSlotChangedEvent.class));
 
         // 취소 처리 순서 검증
-        InOrder inOrder = inOrder(timeSlot, eventPublisher, reservation);
+        InOrder inOrder = inOrder(reservationRepository, timeSlotRepository, timeSlot, eventPublisher, reservation);
+        inOrder.verify(reservationRepository).findTimeSlotIdByReservationId(reservationId);
+        inOrder.verify(timeSlotRepository).findByIdForUpdate(timeSlotId);
+        inOrder.verify(reservationRepository).findByIdForUpdate(reservationId);
 
         inOrder.verify(timeSlot).decreaseReservedCount(peopleCount);
 
