@@ -40,13 +40,24 @@ class ReservationExpirationServiceTest {
     @InjectMocks
     private ReservationExpirationService reservationExpirationService;
 
+    private void mockLockedReservation(
+            Long reservationId, Long timeSlotId, Reservation reservation, TimeSlot timeSlot
+    ) {
+        when(reservationRepository.findTimeSlotIdByReservationId(reservationId))
+                .thenReturn(Optional.of(timeSlotId));
+        when(timeSlotRepository.findByIdForUpdate(timeSlotId)).thenReturn(Optional.of(timeSlot));
+        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
+        when(reservation.getTimeSlot()).thenReturn(timeSlot);
+        when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
+    }
+
     @Test
     @DisplayName("존재하지 않는 예약은 만료 처리할 수 없다")
     void expireReservation_reservationNotFound() {
 
         Long reservationId = 1L;
 
-        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.empty());
+        when(reservationRepository.findTimeSlotIdByReservationId(reservationId)).thenReturn(Optional.empty());
 
         ReservationException exception = assertThrows(
                 ReservationException.class,
@@ -58,7 +69,8 @@ class ReservationExpirationServiceTest {
                 exception.getErrorCode()
         );
 
-        verify(reservationRepository).findByIdForUpdate(reservationId);
+        verify(reservationRepository).findTimeSlotIdByReservationId(reservationId);
+        verify(reservationRepository, never()).findByIdForUpdate(anyLong());
 
         verifyNoInteractions(
                 timeSlotRepository,
@@ -71,10 +83,12 @@ class ReservationExpirationServiceTest {
     void expireReservation_invalidStatus() {
 
         Long reservationId = 1L;
+        Long timeSlotId = 2L;
 
         Reservation reservation = mock(Reservation.class);
+        TimeSlot timeSlot = mock(TimeSlot.class);
 
-        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
+        mockLockedReservation(reservationId, timeSlotId, reservation, timeSlot);
         when(reservation.getReservationStatus()).thenReturn(ReservationStatus.CONFIRMED);
 
         assertDoesNotThrow(
@@ -90,10 +104,9 @@ class ReservationExpirationServiceTest {
         // 예약 만료 및 정원 복구가 발생하면 안 됨
         verify(reservation, never()).expire();
 
-        verifyNoInteractions(
-                timeSlotRepository,
-                eventPublisher
-        );
+        verify(timeSlotRepository).findByIdForUpdate(timeSlotId);
+        verify(timeSlot, never()).decreaseReservedCount(anyInt());
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -101,13 +114,15 @@ class ReservationExpirationServiceTest {
     void expireReservation_notExpired() {
 
         Long reservationId = 1L;
+        Long timeSlotId = 2L;
 
         Reservation reservation = mock(Reservation.class);
+        TimeSlot timeSlot = mock(TimeSlot.class);
 
         // 현재 시간보다 5분 뒤에 만료되는 예약
         LocalDateTime expiresAt = LocalDateTime.now().plusMinutes(5);
 
-        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
+        mockLockedReservation(reservationId, timeSlotId, reservation, timeSlot);
         when(reservation.getReservationStatus()).thenReturn(ReservationStatus.HOLD);
 
         when(reservation.getExpiresAt()).thenReturn(expiresAt);
@@ -124,10 +139,9 @@ class ReservationExpirationServiceTest {
         // 만료 시간이 지나지 않았으므로 만료 처리 미실행
         verify(reservation, never()).expire();
 
-        verifyNoInteractions(
-                timeSlotRepository,
-                eventPublisher
-        );
+        verify(timeSlotRepository).findByIdForUpdate(timeSlotId);
+        verify(timeSlot, never()).decreaseReservedCount(anyInt());
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -144,13 +158,9 @@ class ReservationExpirationServiceTest {
 
         Reservation reservation = mock(Reservation.class);
         TimeSlot timeSlot = mock(TimeSlot.class);
-        when(reservationRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
+        mockLockedReservation(reservationId, timeSlotId, reservation, timeSlot);
         when(reservation.getReservationStatus()).thenReturn(ReservationStatus.HOLD);
         when(reservation.getExpiresAt()).thenReturn(expiresAt);
-
-        when(reservation.getTimeSlot()).thenReturn(timeSlot);
-        when(timeSlot.getTimeSlotId()).thenReturn(timeSlotId);
-        when(timeSlotRepository.findByIdForUpdate(timeSlotId)).thenReturn(Optional.of(timeSlot));
 
         when(reservation.getPeopleCount()).thenReturn(peopleCount);
 
@@ -183,8 +193,9 @@ class ReservationExpirationServiceTest {
                 eventPublisher
         );
 
-        inOrder.verify(reservationRepository).findByIdForUpdate(reservationId);
+        inOrder.verify(reservationRepository).findTimeSlotIdByReservationId(reservationId);
         inOrder.verify(timeSlotRepository).findByIdForUpdate(timeSlotId);
+        inOrder.verify(reservationRepository).findByIdForUpdate(reservationId);
         inOrder.verify(timeSlot).decreaseReservedCount(peopleCount);
         inOrder.verify(reservation).expire();
 

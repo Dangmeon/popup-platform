@@ -149,6 +149,12 @@ class PaymentServiceTest {
                 paymentService, "tossSecretKey", SECRET_KEY
         );
 
+        ReflectionTestUtils.setField(
+                paymentService,
+                "tossApiBaseUrl",
+                "https://api.tosspayments.com"
+        );
+
         // 단위 테스트에서 트랜잭션 동기화 콜백 검증
         TransactionSynchronizationManager.initSynchronization();
     }
