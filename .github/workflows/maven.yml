@@ -1,0 +1,90 @@
+name: POPQ CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    # 테스트 전용 Oracle, Redis 실행
+    services:
+      oracle:
+        image: gvenzl/oracle-free:23-slim
+        env:
+          ORACLE_PASSWORD: OracleTest123
+          APP_USER: popq_test
+          APP_USER_PASSWORD: PopqTest123
+        ports:
+          - 1521:1521
+        options: >-
+          --health-cmd healthcheck.sh
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 30
+
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    # CI 테스트 환경변수
+    env:
+      DB_URL: jdbc:oracle:thin:@localhost:1521/FREEPDB1
+      DB_USERNAME: popq_test
+      DB_PASSWORD: PopqTest123
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      JWT_SECRET: xOtxhTuc6F9SFkm281+aaqDytkG2IAJzgKFi8Mju5jfQYQSuxCmMxNeHjYCAbDEQ95ndNw7JEi9j7HOUFhZUVg==
+      TOSS_SECRET_KEY: dummy-test-key
+      GROQ_API_KEY: dummy-test-key
+      SPRING_JPA_HIBERNATE_DDL_AUTO: create-drop
+
+    steps:
+      # 1. 프로젝트 코드 가져오기
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      # 2. Java 21 설정
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: maven
+
+      # 3. Maven 실행 권한 설정
+      - name: Grant Maven Permission
+        run: chmod +x mvnw
+
+      # 4. 전체 테스트 실행
+      - name: Run All Tests
+        run: ./mvnw -B test
+
+      # 5. Maven 빌드
+      - name: Build with Maven
+        run: ./mvnw -B -DskipTests package
+
+      # 6. 빌드 결과 확인
+      - name: Check Build Result
+        run: ls -lh target/
+
+      # 7. JAR 파일 업로드
+      - name: Upload JAR Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: popq-backend-jar
+          path: target/*.jar
+          if-no-files-found: error
+          retention-days: 7
