@@ -1,2 +1,323 @@
-# popup-platform
-2조 팀 프로젝트
+<div align="center">
+
+<img width="300" height="200" alt="image" src="https://github.com/user-attachments/assets/acf0b59d-3691-4cda-ad39-6b4a9f451a79" />
+
+팝업스토어 예약 · 현장 웨이팅 · 입장 관리 · 굿즈 주문/결제 통합 플랫폼
+
+[프로젝트 소개](#-프로젝트-소개) · [주요 기능](#-주요-기능) · [화면 소개](#-화면-소개) · [기술 스택](#-기술-스택) · [실행 방법](#-실행-방법)
+
+</div>
+
+## 프로젝트 소개
+<p align="center">   <img     width="620"     alt="POPQ 프로젝트 소개"     src="https://github.com/user-attachments/assets/281c0d53-cefa-4211-a646-dd168d28cad9"   /> </p>
+
+팝업스토어 예약부터 굿즈 주문/결제까지 한 번에 이용할 수 있는 팝업스토어 통합 플랫폼입니다.
+
+기존에는 팝업스토어의 운영 기간, 위치, 예약 방법, 굿즈 정보가 여러 채널에 흩어져 있어 사용자가 필요한 정보를 한 번에 확인하기 어렵고, 예약과 웨이팅, 상품 구매 역시 각각 다른 서비스에서 이루어지는 경우가 많았습니다.
+
+POPQ는 이러한 불편을 줄이기 위해 팝업스토어 정보 조회, 사전 예약, 현장 웨이팅, 입장 관리, 굿즈 구매 기능을 하나의 플랫폼으로 통합했습니다.
+
+특히 팝업 종료 후에도 관련 한정 굿즈를 온라인으로 구매할 수 있도록 구성해, 오프라인 방문 경험이 이후의 구매 경험으로 이어질 수 있도록 한 것이 특징입니다.
+
+| PROJECT INFO | 내용 |
+| :--- | :--- |
+| 프로젝트명 | POPQ |
+| 개발 기간 | 2026.10.22 ~ 2026.12.10 |
+| 개발 인원 | 6명 (Frontend 2명 · Backend 4명) |
+| 배포 환경 | AWS (배포 정보 추후 추가) |
+| 서비스 URL | 추후 추가 |
+| Frontend Repository | 추후 추가 |
+| Backend Repository | 추후 추가 |
+
+<br>
+
+## 핵심 과제
+
+POPQ는 팝업스토어 이용 과정에서 발생하는 여러 단절 지점을 하나의 서비스 흐름으로 연결하는 데 초점을 두었습니다.
+
+| Challenge | Solution |
+| :--- | :--- |
+| **01. 팝업 정보와 이용 과정의 분산**<br>방문 전 정보 탐색부터 예약 및 구매까지 여러 서비스를 이용해야 하는 불편 | 팝업 탐색 → 상세 조회 → 예약/웨이팅 → 현장 방문 → 굿즈 구매를 하나의 플랫폼으로 연결 |
+| **02. 예약과 현장 운영의 정합성**<br>동시 요청에 따른 정원 초과와 미확정 예약으로 인한 좌석 점유 | 회차 및 예약 비관적 락, 10분 HOLD 유효 시간, Redis TTL 및 만료 스케줄러로 예약 상태와 정원 관리 |
+| **03. 팝업 종료 이후의 구매 경험**<br>오프라인 행사 종료 후 한정 굿즈 구매 기회 단절 | 팝업 종료일 이후 상품 판매 기간을 설정하고, 운영 상태와 판매 기간을 검증하여 온라인 구매 지원 |
+| **04. 주문 · 결제 · 재고 정합성**<br>미결제 주문, 결제 실패 및 취소에 따른 상태 불일치 | 조건부 재고 차감, 주문 10분 만료, Toss Payments 승인·취소 및 결제 복구 처리 |
+| **05. 운영 주체별 관리 범위**<br>사용자와 운영자, 전체 관리자의 권한 차이 | Spring Security 및 JWT 기반 인증, USER · MANAGER · ADMIN 역할 구분과 담당 팝업 접근 검증 |
+
+
+<br>
+
+<details>
+<summary><b>구현 포인트 한눈에 보기</b></summary>
+<br>
+
+- **Popup** — 팝업 탐색, 상세 조회, 운영 상태 관리
+- **Reservation** — 비관적 락 기반 동시성 제어, Redis TTL 10분 예약 관리
+- **Waiting** — 현장 웨이팅 및 입장 상태 관리
+- **Commerce** — 팝업 종료 후 온라인 굿즈 판매
+- **Order** — Redis TTL 10분 미결제 주문 관리, 재고 및 주문 상태 관리
+- **Payment** — Toss Payments 승인/취소 및 주문·결제 상태 연계
+- **Admin** — 역할별 팝업 운영, 주문 및 매출 관리
+
+</details>
+
+<br>
+
+## 팀원 역할
+
+<!-- 이름, GitHub 링크, 프로필 이미지와 실제 담당 역할을 추가하세요. 아래는 배치 예시입니다. -->
+
+| 구분 | Backend | Backend | Backend | Backend | Frontend | Frontend |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 프로필 | 🧑‍💻 | 🧑‍💻 | 🧑‍💻 | 🧑‍💻 | 🧑‍💻 | 🧑‍💻 |
+| 이름 | 팀원 1 | 팀원 2 | 팀원 3 | 팀원 4 | 팀원 5 | 팀원 6 |
+| GitHub | 추가 예정 | 추가 예정 | 추가 예정 | 추가 예정 | 추가 예정 | 추가 예정 |
+| 담당 역할 | — | — | — | — | — | — |
+
+<br>
+
+## 주요 기능
+
+### 사용자 서비스
+
+| 기능 | 상세 내용 |
+| :--- | :--- |
+| 회원 및 인증 | 회원가입, 로그인, 이메일 인증 코드 기반 비밀번호 재설정, 회원 정보 수정 및 탈퇴 |
+| 팝업 탐색 | 팝업 목록 및 상세 조회, 검색·카테고리·기간 상태 필터, 주변 팝업 지도 화면, 관심 팝업 등록 |
+| 사전 예약 | 날짜·회차별 예약 가능 인원 확인, 예약 HOLD 및 확정, 예약 조회·변경·취소, QR 생성 |
+| 현장 웨이팅 | 대기 등록, 대기 상태 조회 및 취소 |
+| 굿즈 구매 | 상품 목록 및 상세, 장바구니 수량 변경 및 삭제, 구매 수량 제한, 주문 생성 및 조회 |
+| 주문 및 결제 | 배송 정보 입력, Toss Payments 결제 승인, 주문 취소, 결제 및 재고 상태 관리 |
+| 마이페이지 | 예약 내역, 주문 내역, 관심 팝업, 보유 쿠폰 및 계정 정보 |
+| 문의 | Q&A 등록, 조회, 수정 및 삭제 |
+
+### 운영자 및 관리자 서비스
+
+| 기능 | 상세 내용 |
+| :--- | :--- |
+| 팝업 운영 | 팝업 등록·수정·삭제, 운영 중지·재개·취소, 담당 매니저 지정 |
+| 회차 및 예약 관리 | 회차 생성·수정·취소, 팝업별 예약 현황 조회 |
+| 현장 입장 관리 | 대기 목록 조회, 입장 호출 및 체크인, 입장 유효 시간 관리 |
+| 상품 관리 | 상품 등록·수정·삭제, 판매 기간 및 재고 관리 |
+| 주문 관리 | 관리자 주문 목록 및 상세 조회 |
+| 회원 및 고객 관리 | 회원 목록 조회, 쿠폰 생성, Q&A 답변 |
+| 운영 대시보드 | 운영 현황 및 팝업 순위, 전체·팝업별 매출 조회, 월별·주별 매출 통계 |
+| 매출 예측 | Groq API 연동 기반 매출 예측 결과 조회 |
+
+<br>
+
+## 화면 소개
+
+<!-- 화면 캡처를 docs/images/에 저장한 뒤 아래 예시 경로를 사용하세요.
+<img src="docs/images/home.png" width="100%" alt="메인 화면">
+-->
+
+### 사용자 화면
+
+| 메인 화면 | 팝업 목록 및 상세 |
+| :---: | :---: |
+| 화면 이미지 추가 예정 | 화면 이미지 추가 예정 |
+| 팝업 및 굿즈 탐색 | 팝업 정보 및 회차 확인 |
+| **예약 및 예약 완료** | **웨이팅 및 입장 안내** |
+| 화면 이미지 추가 예정 | 화면 이미지 추가 예정 |
+| 방문 날짜·시간·인원 선택 | 현장 대기 상태 확인 |
+| **굿즈 및 장바구니** | **주문 및 결제** |
+| 화면 이미지 추가 예정 | 화면 이미지 추가 예정 |
+| 상품 조회 및 장바구니 | 배송 정보 및 결제 |
+| **마이페이지** | **로그인 및 회원가입** |
+| 화면 이미지 추가 예정 | 화면 이미지 추가 예정 |
+| 예약·주문·관심 팝업 조회 | 회원 인증 및 계정 관리 |
+
+### 관리자 화면
+
+| 관리자 대시보드 | 팝업 및 회차 관리 |
+| :---: | :---: |
+| 화면 이미지 추가 예정 | 화면 이미지 추가 예정 |
+| **예약 및 웨이팅 관리** | **상품 및 주문 관리** |
+| 화면 이미지 추가 예정 | 화면 이미지 추가 예정 |
+| **매출 통계 및 예측** | **회원 및 문의 관리** |
+| 화면 이미지 추가 예정 | 화면 이미지 추가 예정 |
+
+<br>
+
+## 기술 스택
+
+| 분류 | 기술 |
+| :--- | :--- |
+| **Backend** | ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.1-6DB33F?style=flat-square&logo=springboot&logoColor=white) ![Spring Security](https://img.shields.io/badge/Spring%20Security-6DB33F?style=flat-square&logo=springsecurity&logoColor=white) ![JPA](https://img.shields.io/badge/Spring%20Data%20JPA-6DB33F?style=flat-square&logo=spring&logoColor=white) ![Hibernate](https://img.shields.io/badge/Hibernate-59666C?style=flat-square&logo=hibernate&logoColor=white) ![Maven](https://img.shields.io/badge/Maven-C71A36?style=flat-square&logo=apachemaven&logoColor=white) |
+| **Frontend** | ![React](https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black) ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white) ![Axios](https://img.shields.io/badge/Axios-5A29E4?style=flat-square&logo=axios&logoColor=white) ![CSS](https://img.shields.io/badge/CSS-1572B6?style=flat-square&logo=css&logoColor=white) ![React Router](https://img.shields.io/badge/React%20Router-CA4245?style=flat-square&logo=reactrouter&logoColor=white) |
+| **Database / Cache** | ![Oracle](https://img.shields.io/badge/Oracle-F80000?style=flat-square) ![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white) |
+| **Security / Communication** | ![JWT](https://img.shields.io/badge/JWT-000000?style=flat-square&logo=jsonwebtokens&logoColor=white) ![BCrypt](https://img.shields.io/badge/BCrypt-475569?style=flat-square) ![REST API](https://img.shields.io/badge/REST%20API-009688?style=flat-square) ![WebSocket](https://img.shields.io/badge/WebSocket-010101?style=flat-square) ![STOMP](https://img.shields.io/badge/STOMP-64748B?style=flat-square) ![Spring Mail](https://img.shields.io/badge/Spring%20Mail-6DB33F?style=flat-square&logo=spring&logoColor=white) |
+| **External API** | ![Toss Payments](https://img.shields.io/badge/Toss%20Payments-0064FF?style=flat-square) ![Naver Maps](https://img.shields.io/badge/Naver%20Maps-03C75A?style=flat-square&logo=naver&logoColor=white) ![Groq](https://img.shields.io/badge/Groq%20API-F55036?style=flat-square) |
+| **Deployment** | ![AWS](https://img.shields.io/badge/AWS-FF9900?style=flat-square) ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)|
+| **Collaboration / Tools** | ![Git](https://img.shields.io/badge/Git-F05032?style=flat-square&logo=git&logoColor=white) ![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white) ![Figma](https://img.shields.io/badge/Figma-F24E1E?style=flat-square&logo=figma&logoColor=white) ![IntelliJ IDEA](https://img.shields.io/badge/IntelliJ%20IDEA-000000?style=flat-square&logo=intellijidea&logoColor=white) |
+
+<br>
+
+
+<br>
+
+## 시스템 아키텍쳐
+<img width="1682" height="1118" alt="image" src="https://github.com/user-attachments/assets/a16a4bb4-fddf-4e81-9975-b22fd2b3a722" />
+
+
+<br>
+
+## ERD
+<img width="1504" height="1595" alt="image" src="https://github.com/user-attachments/assets/b8c5d07b-c096-4e61-a609-845dacd806d5" />
+
+
+<br>
+
+## API 명세
+
+<br>
+
+## 성능 테스트
+
+<br>
+
+## 폴더 구조
+
+<details>
+<summary><b>Backend — popq-platform</b></summary>
+
+```text
+popq-platform/
+├── pom.xml
+├── mvnw
+└── src/main/
+    ├── java/com/popq/platform/
+    │   ├── auth/          # 인증 및 회원
+    │   ├── cart/          # 장바구니
+    │   ├── common/        # 공통 예외 및 Redis
+    │   ├── config/        # 공통 설정
+    │   ├── coupon/        # 쿠폰
+    │   ├── dashboard/     # 관리자 대시보드
+    │   ├── favorite/      # 관심 팝업
+    │   ├── image/         # 이미지 업로드
+    │   ├── mypage/        # 마이페이지
+    │   ├── order/         # 주문
+    │   ├── payment/       # 결제 및 복구
+    │   ├── popup/         # 팝업스토어
+    │   ├── product/       # 굿즈 및 재고
+    │   ├── qna/           # 문의
+    │   ├── reservation/   # 예약
+    │   ├── sales/         # 매출 및 예측
+    │   ├── timeslot/      # 회차 및 실시간 정보
+    │   └── waiting/       # 현장 웨이팅
+    └── resources/         # 애플리케이션 설정
+```
+
+</details>
+
+<details>
+<summary><b>Frontend — popup-platform-frontend</b></summary>
+
+```text
+popup-platform-frontend/
+├── package.json
+├── vite.config.js
+├── public/
+└── src/
+    ├── api/          # API 호출
+    ├── assets/       # 정적 리소스
+    ├── components/   # 공통 UI 컴포넌트
+    ├── context/      # 전역 상태 관련 Context
+    ├── data/         # 화면용 데이터
+    ├── hooks/        # 커스텀 Hook 및 실시간 구독
+    ├── pages/        # 사용자 및 관리자 화면
+    ├── styles/       # 스타일
+    └── utils/        # 공통 유틸리티
+```
+
+</details>
+
+<br>
+
+## 실행 방법
+### 1. 실행 환경
+
+| 구분 | 요구 환경 |
+| :--- | :--- |
+| Java | JDK 21 |
+| Backend | Spring Boot 4.1.1 |
+| Build Tool | Maven Wrapper |
+| Database | Oracle Database |
+| TTL / 메시지 | Redis |
+| Frontend | React 19 · JavaScript(JSX) · Vite 8 |
+| Node.js | 20.19 이상(20.x) 또는 22.12 이상 |
+| Package Manager | npm |
+
+### 2. 인프라 준비
+
+Oracle Database와 Redis를 실행하고 프로젝트에서 사용하는 DB 스키마 및 초기 데이터를 준비합니다. Redis 만료 이벤트를 수신할 수 있도록 DB 0과 keyevent expired 알림 설정을 확인합니다. 제공 소스의 리스너는 `__keyevent@0__:expired`를 구독합니다.
+
+### 3. Backend 환경 설정
+
+백엔드 저장소 루트에서 다음 환경 변수를 설정합니다. IDE Run Configuration 또는 운영체제 환경 변수를 사용할 수 있습니다.
+
+```dotenv
+DB_URL=jdbc:oracle:thin:@localhost:1521/FREEPDB1
+DB_USERNAME=
+DB_PASSWORD=
+REDIS_HOST=localhost
+REDIS_PORT=6379
+JWT_SECRET=
+JWT_EXPIRATION=3600000
+TOSS_SECRET_KEY=
+MAIL_USERNAME=
+GROQ_API_KEY=
+FILE_UPLOAD_DIR=uploads
+```
+
+DB URL은 예시이며 실제 Oracle 서비스명 및 포트에 맞게 변경합니다. `application.properties`는 선택적으로 `application-secret.properties`를 불러오므로 메일 비밀번호 등 추가 비밀 설정은 로컬 비밀 설정 파일 또는 Spring 환경 변수(`SPRING_MAIL_PASSWORD` 등)로 관리합니다.
+
+> 위 블록은 설정 예시입니다. 현재 소스에서 백엔드 `.env` 자동 로딩은 확인되지 않았으므로 `.env` 파일을 생성하는 것만으로 환경 변수가 적용된다고 가정하지 않습니다. 실제 비밀 키 및 계정은 Git에 커밋하지 않습니다.
+
+### 4. Backend 실행
+
+백엔드 저장소 루트(`pom.xml`이 있는 위치)에서 실행합니다.
+
+```bash
+mvnw.cmd spring-boot:run
+```
+
+mac애서는 `./mvnw spring-boot:run`을 사용합니다.
+
+기본 API 주소: `http://localhost:8080`
+
+### 5. Frontend 환경 설정 및 실행
+
+프론트엔드 저장소 루트(`package.json`이 있는 위치)에 `.env`를 생성합니다.
+
+```dotenv
+VITE_API_BASE_URL=http://localhost:8080
+VITE_TOSS_CLIENT_KEY=
+VITE_NAVER_MAP_CLIENT_ID=
+```
+
+```bash
+npm ci
+npm run dev
+```
+
+기본 접속 주소: `http://localhost:5173`
+
+`VITE_` 환경 변수는 브라우저에 노출되므로 공개 가능한 클라이언트 키만 설정합니다. Toss Secret Key 등 서버 비밀 키는 백엔드에서만 관리합니다.
+
+## 배포
+
+| 구분 | 내용 |
+| :--- | :--- |
+| 배포 환경 | AWS |
+| 서비스 URL | 추후 추가 |
+| 인프라 구성도 | 추후 추가 |
+| 배포 방법 | 추후 추가 |
+
+---
+
+<div align="center">
+
+**POPQ** · 팝업스토어 통합 플랫폼
+
+</div>
