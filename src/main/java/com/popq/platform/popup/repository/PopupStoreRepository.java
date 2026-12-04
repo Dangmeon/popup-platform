@@ -31,10 +31,6 @@ public interface PopupStoreRepository extends JpaRepository<PopupStore, Long>  {
 
     // 팅장 작성 ----
 
-    // 전체 조회에서 CANCELLED 상태만 제외하고 모두 찾는 쿼리
-    @Query("SELECT p FROM PopupStore p WHERE p.opStatus <> 'CANCELLED' ORDER BY p.startDate DESC")
-    List<PopupStore> findAllActive();
-
     // [찜/인기순 연동] 사용자 팝업 목록 통합 조회 (keyword / status / category / sort=POPULAR 동시 조합 지원)
     // keyword : 팝업명·장소에 포함 (LOCATE > 0 = 포함, Oracle에서는 INSTR로 바뀜)
     // status : UPCOMING(오픈 예정), ONGOING(진행 중), ENDED(종료)
