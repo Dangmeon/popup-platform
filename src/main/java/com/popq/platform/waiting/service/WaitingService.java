@@ -57,15 +57,16 @@ public class WaitingService {
         // 2. 사람이 많이 몰릴 때 트랜잭션 내부에 부가 작업이 조금이라도 길어지면 뒤쪽 요청들은 커넥션 풀을 고갈시키며 응답 지연이 발생.
         // 현재 임시로 사용하고 나중에 다른 대안이 필요 1. 별도의 순번 카운터 테이블 분리 / 2. 원자적 갱신 쿼리 / 3. Redis의 INCR 사용(대규모) 등등
 
-        // 팝업 운영 상태 검증 (op_status == 'OPEN'인지?)
-        if (!"OPEN".equalsIgnoreCase(popup.getOpStatus())) {
-            throw new IllegalStateException("현재 해당 팝업스토어는 현장 대기 접수가 마감되었거나 중단되었습니다.");
+        // 팝업 운영 상태 검증 (op_status == 'OPEN'인지?) 기간안에 있는지 시간 안에 있는지?
+        if (!isAvailableForWaiting(popup)) {
+            throw new WaitingException(WaitingErrorCode.POPUP_NOT_OPEN);
         }
 
         // 중복 접수 방지 (동일 팝업에 이미 등록되어 WAITING 혹은 CALLED 상태인 전화번호인지?)
         List<WaitingStatus> activeStatuses = List.of(WaitingStatus.WAITING, WaitingStatus.CALLED);
         boolean isAlreadyWaiting = waitingQueueRepository.existsActiveWaiting(
                 request.getPopId(), // 팝업이 같은지?
+                loginUser.getId(), // 동일한 회원인지?
                 request.getPhone(), // 휴대폰이 같은지?
                 activeStatuses // 호출 or 대기 상태인지?
         ); // return true or false 셋다 true면 true 반환
@@ -273,16 +274,24 @@ public class WaitingService {
 
     @Transactional
     public WaitingStatusResponse checkIn(String username, CheckInRequest request) {
-        // checkInCode에서 waitingId ("CHK-0005-0010" 일 경우 10) 파싱
-        Long waitingId = parseWaitingIdFromCheckInCode(request.getCheckInCode());
+        String rawCode = request.getCheckInCode() != null ? request.getCheckInCode().trim() : "";
+        Long waitingId = parseWaitingIdFromCheckInCode(rawCode);
 
         WaitingQueue waiting = waitingQueueRepository.findById(waitingId)
                 .orElseThrow(() -> new WaitingException(WaitingErrorCode.WAITING_NOT_FOUND));
 
+        // WaitingStatusResponse.of()와 동일한 규칙으로 전체 체크인 코드 생성 후 일치 검증
+        String expectedCode = String.format("CHK-%04d-%04d",
+                waiting.getQueueNumber() != null ? waiting.getQueueNumber() : 0,
+                waiting.getWaitingId() != null ? waiting.getWaitingId() : 0);
+
+        if (!expectedCode.equals(rawCode)) {
+            throw new WaitingException(WaitingErrorCode.WAITING_NOT_FOUND);
+        }
+
         User loginUser = popupAccessService.getLoginUser(username);
         popupAccessService.checkAccess(waiting.getPopupStore(), loginUser);
 
-        // 만든 enterWaiting만 그대로 호출
         return enterWaiting(waitingId);
     }
 
@@ -345,6 +354,37 @@ public class WaitingService {
                 .toList();
 
         return AdminWaitingListResponse.of(popId, waitingCount, calledCount, responses);
+    }
+
+    // 팝업 운영 상태, 운영 기간, 운영 시간 검증 헬퍼
+    private boolean isAvailableForWaiting(PopupStore popup) {
+        if (!"OPEN".equalsIgnoreCase(popup.getOpStatus())) {
+            return false;
+        }
+
+        LocalDate today = LocalDate.now();
+        if (popup.getStartDate() != null && today.isBefore(popup.getStartDate())) {
+            return false;
+        }
+        if (popup.getEndDate() != null && today.isAfter(popup.getEndDate())) {
+            return false;
+        }
+
+        java.time.LocalTime nowTime = java.time.LocalTime.now();
+        if (popup.getReservStart() != null && !popup.getReservStart().isBlank()) {
+            java.time.LocalTime openTime = java.time.LocalTime.parse(popup.getReservStart());
+            if (nowTime.isBefore(openTime)) {
+                return false;
+            }
+        }
+        if (popup.getReservEnd() != null && !popup.getReservEnd().isBlank()) {
+            java.time.LocalTime closeTime = java.time.LocalTime.parse(popup.getReservEnd());
+            if (nowTime.isAfter(closeTime)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     // 웹소켓 전달 메소드

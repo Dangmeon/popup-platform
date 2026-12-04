@@ -18,13 +18,14 @@ public interface WaitingQueueRepository extends JpaRepository<WaitingQueue, Long
     @Query("SELECT CASE WHEN COUNT(w) > 0 THEN true ELSE false END " +
             "FROM WaitingQueue w " +
             "WHERE w.popupStore.popId = :popId " +
-            "  AND w.phone = :phone " +
+            "  AND (w.user.id = :memberId OR w.phone = :phone) " +
             "  AND w.waitingStatus IN :statuses")
     boolean existsActiveWaiting(
-            @Param("popId") Long popId, // 팝업 번호
-            @Param("phone") String phone, // 연락처
-            @Param("statuses") Collection<WaitingStatus> statuses // 상태값 ex) WAITING
-    ); // 3개 값중 하나라도 null이 발생할 경우 false 반환
+            @Param("popId") Long popId,
+            @Param("memberId") Long memberId,
+            @Param("phone") String phone,
+            @Param("statuses") Collection<WaitingStatus> statuses
+    );  // 4개 값중 하나라도 null이 발생할 경우 false 반환
     // true일 경우 '이미 접수된 대기표가 있습니다.' 예외처리
 
     // 당일 마지막 대기번호 조회

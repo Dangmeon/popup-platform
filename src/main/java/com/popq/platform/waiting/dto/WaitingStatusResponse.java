@@ -23,6 +23,7 @@ public class WaitingStatusResponse {
     private String checkInCode;          // QR 생성용 체크인 코드
     private LocalDateTime joinedAt;  // 접수 일시
     private LocalDateTime calledAt;  // 호출 일시
+    private LocalDateTime expiresAt; // 만료 일시
 
     public static WaitingStatusResponse of(WaitingQueue queue, Long teamsAhead, Integer estimatedMinutesPerTeam) {
         String generatedCode = String.format("CHK-%04d-%04d",
@@ -44,6 +45,7 @@ public class WaitingStatusResponse {
                 .checkInCode(generatedCode)
                 .joinedAt(queue.getJoinedAt())
                 .calledAt(queue.getCalledAt())
+                .expiresAt(queue.getExpiresAt())
                 .build();
     }
 }

@@ -145,7 +145,7 @@ class WaitingServiceIntegrationTest {
     }
 
     @Test
-    @DisplayName("1. 대기 등록 -> 호출(CALLED) -> QR 체크인(ENTERED) 전체 정상 상태 전이 검증")
+    @DisplayName("1. 대기 등록 -> 호출 -> QR 체크인 시나리오 검증")
     void fullWaitingLifecycle_Success() {
         // 1) 대기 등록 (DTO에 다른 memberId를 넣어도 토큰 기준 userA가 매핑되어야 함)
         WaitingRegisterRequest request = new WaitingRegisterRequest(
@@ -172,22 +172,27 @@ class WaitingServiceIntegrationTest {
                 manager1.getUsername(), new CheckInRequest(called.getCheckInCode())
         );
         assertThat(entered.getStatus()).isEqualTo(WaitingStatus.ENTERED);
+
+        // DB에 enteredAt이 실제로 저장되었는지 검증
+        WaitingQueue enteredEntity = waitingQueueRepository.findById(registered.getWaitingId()).orElseThrow();
+        assertThat(enteredEntity.getEnteredAt()).isNotNull();
     }
 
     @Test
-    @DisplayName("2. 운영 상태가 OPEN이 아닌 팝업에는 현장 대기 등록이 차단된다")
+    @DisplayName("2. 운영 상태가 OPEN이 아닌 팝업에는 현장 대기 등록 차단")
     void registerWaiting_Fail_WhenPopupNotOpen() {
         WaitingRegisterRequest request = new WaitingRegisterRequest(
                 pausedPopupByManager2.getPopId(), null, "010-1111-0001", 2
         );
 
         assertThatThrownBy(() -> waitingService.registerWaiting(userA.getUsername(), request))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("마감되었거나 중단");
+                .isInstanceOf(WaitingException.class)
+                .extracting("errorCode")
+                .isEqualTo(WaitingErrorCode.POPUP_NOT_OPEN);
     }
 
     @Test
-    @DisplayName("3. 동일 팝업에 이미 WAITING/CALLED 상태인 전화번호로 중복 접수할 수 없다")
+    @DisplayName("3. 동일 팝업에 이미 등록/호출 상태인 전화번호로 중복 접수할 수 없게")
     void registerWaiting_Fail_DuplicatePhone() {
         WaitingRegisterRequest request = new WaitingRegisterRequest(
                 openPopupByManager1.getPopId(), null, "010-1111-0001", 2
@@ -200,7 +205,7 @@ class WaitingServiceIntegrationTest {
     }
 
     @Test
-    @DisplayName("4. IDOR 방어: 타인의 대기 상태를 조회하거나 취소하면 403 FORBIDDEN_WAITING_ACCESS가 발생한다")
+    @DisplayName("4. IDOR 방어: 타인의 대기 상태를 조회하거나 취소하면 403 FORBIDDEN_WAITING_ACCESS 발생")
     void accessOtherUsersWaiting_Fail_Forbidden() {
         WaitingStatusResponse created = waitingService.registerWaiting(
                 userA.getUsername(),
@@ -221,7 +226,7 @@ class WaitingServiceIntegrationTest {
     }
 
     @Test
-    @DisplayName("5. 본인의 대기 취소는 정상 처리되며 취소 후에는 재호출이 불가능하다")
+    @DisplayName("5. 본인의 대기 취소는 정상 처리되며 취소 후에는 재호출이 불가능")
     void cancelOwnWaiting_Success() {
         WaitingStatusResponse created = waitingService.registerWaiting(
                 userA.getUsername(),
@@ -277,7 +282,7 @@ class WaitingServiceIntegrationTest {
     }
 
     @Test
-    @DisplayName("7. 입장 제한 시간이 초과된 호출 건은 체크인이 거부되고 스케줄러 만료 처리 시 EXPIRED로 전이된다")
+    @DisplayName("7. 입장 제한 시간이 초과된 호출 건은 체크인이 거부되고 스케줄러 만료 처리 시 EXPIRED로 변경")
     void expiredWaiting_CheckInRejected_And_BatchExpireSuccess() {
         WaitingStatusResponse created = waitingService.registerWaiting(
                 userA.getUsername(),
@@ -303,5 +308,73 @@ class WaitingServiceIntegrationTest {
         waitingService.expireWaitings(LocalDateTime.now());
         WaitingQueue expiredEntity = waitingQueueRepository.findById(created.getWaitingId()).orElseThrow();
         assertThat(expiredEntity.getWaitingStatus()).isEqualTo(WaitingStatus.EXPIRED);
+    }
+
+    @Test
+    @DisplayName("8. 동일 회원이 다른 전화번호로 동일 팝업에 중복 대기 등록 금지")
+    void registerWaiting_Fail_DuplicateMember() {
+        // userA가 010-1111-0001로 먼저 등록
+        waitingService.registerWaiting(
+                userA.getUsername(),
+                new WaitingRegisterRequest(openPopupByManager1.getPopId(), null, "010-1111-0001", 2)
+        );
+
+        // 같은 userA가 번호만 바꿔서 재등록 시도 -> 차단되어야 함
+        WaitingRegisterRequest anotherPhoneRequest = new WaitingRegisterRequest(
+                openPopupByManager1.getPopId(), null, "010-9999-8888", 2
+        );
+
+        assertThatThrownBy(() -> waitingService.registerWaiting(userA.getUsername(), anotherPhoneRequest))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("이미 대기 접수");
+    }
+
+    @Test
+    @DisplayName("9. 팝업 운영 기간 외이거나 운영 시간 외에는 대기 등록 차단")
+    void registerWaiting_Fail_OutsideOperatingDateOrTime() {
+        // 운영 시작일이 내일인 미래 팝업 생성
+        PopupStore futurePopup = popupStoreRepository.save(PopupStore.builder()
+                .title("오픈 전 팝업")
+                .location("서울 강남구")
+                .startDate(LocalDate.now().plusDays(1))
+                .endDate(LocalDate.now().plusDays(5))
+                .category("GOODS")
+                .opStatus("OPEN")
+                .manager(manager1)
+                .build());
+
+        try {
+            WaitingRegisterRequest request = new WaitingRegisterRequest(
+                    futurePopup.getPopId(), null, "010-1111-0001", 2
+            );
+
+            assertThatThrownBy(() -> waitingService.registerWaiting(userA.getUsername(), request))
+                    .isInstanceOf(WaitingException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(WaitingErrorCode.POPUP_NOT_OPEN);
+        } finally {
+            popupStoreRepository.delete(futurePopup);
+        }
+    }
+
+    @Test
+    @DisplayName("10. 체크인 코드의 앞/뒷부분 모두 일치하지 않으면 체크인 거부")
+    void checkIn_Fail_InvalidCheckInCodePrefix() {
+        WaitingStatusResponse created = waitingService.registerWaiting(
+                userA.getUsername(),
+                new WaitingRegisterRequest(openPopupByManager1.getPopId(), null, "010-1111-0001", 2)
+        );
+        WaitingStatusResponse called = waitingService.callWaiting(
+                manager1.getUsername(), created.getWaitingId(), 10
+        );
+
+        // 정상 waitingId는 맞지만 앞부분 대기순번을 9999로 위조한 코드
+        String forgedCode = String.format("CHK-9999-%04d", created.getWaitingId());
+
+        assertThatThrownBy(() -> waitingService.checkIn(
+                manager1.getUsername(), new CheckInRequest(forgedCode)))
+                .isInstanceOf(WaitingException.class)
+                .extracting("errorCode")
+                .isEqualTo(WaitingErrorCode.WAITING_NOT_FOUND);
     }
 }
