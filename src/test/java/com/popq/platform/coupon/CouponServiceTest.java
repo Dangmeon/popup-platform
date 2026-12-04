@@ -28,6 +28,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 
 @ExtendWith(MockitoExtension.class)
 class CouponServiceTest {
@@ -103,6 +104,23 @@ class CouponServiceTest {
     }
 
     @Test
+    @DisplayName("만료된 쿠폰 발급 요청 시 예외가 발생한다")
+    void issueCoupon_fail_expired() {
+        User user = createUser(1L, "tester01@gmail.com");
+        Coupon expiredCoupon = createCoupon(10L, "만료 쿠폰", 5000, 10, LocalDateTime.now().minusMinutes(1));
+
+        given(userRepository.findByUsername("tester01@gmail.com")).willReturn(Optional.of(user));
+        given(couponRepository.findByIdForUpdate(10L)).willReturn(Optional.of(expiredCoupon));
+
+        assertThatThrownBy(() -> couponService.issueCoupon("tester01@gmail.com", 10L))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("만료된 쿠폰입니다.");
+
+        assertThat(expiredCoupon.getStock()).isEqualTo(10);
+        then(userCouponRepository).should(never()).save(any());
+    }
+
+    @Test
     @DisplayName("이미 발급받은 쿠폰을 다시 발급 요청하면 예외가 발생한다")
     void issueCoupon_fail_alreadyIssued() {
         User user = createUser(1L, "tester01@gmail.com");
@@ -135,6 +153,59 @@ class CouponServiceTest {
                 .hasMessage("쿠폰이 모두 소진되었습니다.");
 
         then(userCouponRepository).should(never()).save(any());
+    }
+
+    @Test
+    @DisplayName("전체 회원 일괄 지급 시 미지급 회원에게만 발급하고 재고를 차감한 뒤 발급 수를 반환한다")
+    void issueCouponToAllUsers_success_skipsExistingUsers() {
+        User user1 = createUser(1L, "user1@gmail.com");
+        User user2 = createUser(2L, "user2@gmail.com");
+        User user3 = createUser(3L, "user3@gmail.com");
+        Coupon coupon = createCoupon(10L, "전체 이벤트 쿠폰", 3000, 10, LocalDateTime.now().plusDays(5));
+
+        given(couponRepository.findByIdForUpdate(10L)).willReturn(Optional.of(coupon));
+        given(userRepository.findAll()).willReturn(List.of(user1, user2, user3));
+        given(userCouponRepository.existsByUserAndCoupon(user1, coupon)).willReturn(false);
+        given(userCouponRepository.existsByUserAndCoupon(user2, coupon)).willReturn(true);
+        given(userCouponRepository.existsByUserAndCoupon(user3, coupon)).willReturn(false);
+        given(userCouponRepository.save(any(UserCoupon.class))).willAnswer(invocation -> invocation.getArgument(0));
+
+        int issuedCount = couponService.issueCouponToAllUsers(10L);
+
+        assertThat(issuedCount).isEqualTo(2);
+        assertThat(coupon.getStock()).isEqualTo(8);
+        then(userCouponRepository).should(times(2)).save(any(UserCoupon.class));
+    }
+
+    @Test
+    @DisplayName("만료된 쿠폰을 전체 회원에게 일괄 지급하려 하면 예외가 발생한다")
+    void issueCouponToAllUsers_fail_expired() {
+        Coupon expiredCoupon = createCoupon(10L, "만료 쿠폰", 3000, 10, LocalDateTime.now().minusMinutes(1));
+        given(couponRepository.findByIdForUpdate(10L)).willReturn(Optional.of(expiredCoupon));
+
+        assertThatThrownBy(() -> couponService.issueCouponToAllUsers(10L))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("만료된 쿠폰입니다.");
+
+        assertThat(expiredCoupon.getStock()).isEqualTo(10);
+        then(userCouponRepository).should(never()).save(any());
+    }
+
+    @Test
+    @DisplayName("전체 회원 일괄 지급 중 재고가 부족하면 예외가 발생한다")
+    void issueCouponToAllUsers_fail_outOfStock() {
+        User user1 = createUser(1L, "user1@gmail.com");
+        User user2 = createUser(2L, "user2@gmail.com");
+        Coupon coupon = createCoupon(10L, "한정 쿠폰", 3000, 1, LocalDateTime.now().plusDays(5));
+
+        given(couponRepository.findByIdForUpdate(10L)).willReturn(Optional.of(coupon));
+        given(userRepository.findAll()).willReturn(List.of(user1, user2));
+        given(userCouponRepository.existsByUserAndCoupon(user1, coupon)).willReturn(false);
+        given(userCouponRepository.existsByUserAndCoupon(user2, coupon)).willReturn(false);
+
+        assertThatThrownBy(() -> couponService.issueCouponToAllUsers(10L))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("쿠폰이 모두 소진되었습니다.");
     }
 
     @Test
