@@ -28,6 +28,10 @@ public class Coupon {
         this.expiredAt = expiredAt;
     }
 
+    public boolean isExpired() {
+        return this.expiredAt != null && LocalDateTime.now().isAfter(this.expiredAt);
+    }
+
     public void decreaseStock() {
         if (this.stock <= 0) {
             throw new IllegalArgumentException("쿠폰이 모두 소진되었습니다.");
