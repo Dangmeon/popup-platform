@@ -52,7 +52,7 @@ public class WaitingQueue {
     @Column(name = "joined_at", nullable = false, updatable = false) // 대기열 등록 시간 NOT NULL READONLY
     private LocalDateTime joinedAt;
 
-    @Transient // 매핑 x 임시
+    @Column(name = "entered_at")
     private LocalDateTime enteredAt; //  입장 시간(평균 대기 시간 계산 시 필요)
 
     @Column(name = "called_at") // 호출 시간
