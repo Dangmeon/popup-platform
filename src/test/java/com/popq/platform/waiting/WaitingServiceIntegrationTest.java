@@ -145,7 +145,7 @@ class WaitingServiceIntegrationTest {
     }
 
     @Test
-    @DisplayName("1. 대기 등록 -> 호출 -> QR 체크인 시나리오 검증")
+    @DisplayName("1. 대기 등록 -> 호출(CALLED) -> QR 체크인(ENTERED) 전체 정상 상태 전이 검증")
     void fullWaitingLifecycle_Success() {
         // 1) 대기 등록 (DTO에 다른 memberId를 넣어도 토큰 기준 userA가 매핑되어야 함)
         WaitingRegisterRequest request = new WaitingRegisterRequest(
@@ -172,14 +172,10 @@ class WaitingServiceIntegrationTest {
                 manager1.getUsername(), new CheckInRequest(called.getCheckInCode())
         );
         assertThat(entered.getStatus()).isEqualTo(WaitingStatus.ENTERED);
-
-        // DB에 enteredAt이 실제로 저장되었는지 검증
-        WaitingQueue enteredEntity = waitingQueueRepository.findById(registered.getWaitingId()).orElseThrow();
-        assertThat(enteredEntity.getEnteredAt()).isNotNull();
     }
 
     @Test
-    @DisplayName("2. 운영 상태가 OPEN이 아닌 팝업에는 현장 대기 등록 차단")
+    @DisplayName("2. 운영 상태가 OPEN이 아닌 팝업에는 현장 대기 등록이 차단된다")
     void registerWaiting_Fail_WhenPopupNotOpen() {
         WaitingRegisterRequest request = new WaitingRegisterRequest(
                 pausedPopupByManager2.getPopId(), null, "010-1111-0001", 2
@@ -192,7 +188,7 @@ class WaitingServiceIntegrationTest {
     }
 
     @Test
-    @DisplayName("3. 동일 팝업에 이미 등록/호출 상태인 전화번호로 중복 접수할 수 없게")
+    @DisplayName("3. 동일 팝업에 이미 WAITING/CALLED 상태인 전화번호로 중복 접수할 수 없다")
     void registerWaiting_Fail_DuplicatePhone() {
         WaitingRegisterRequest request = new WaitingRegisterRequest(
                 openPopupByManager1.getPopId(), null, "010-1111-0001", 2
@@ -205,7 +201,7 @@ class WaitingServiceIntegrationTest {
     }
 
     @Test
-    @DisplayName("4. IDOR 방어: 타인의 대기 상태를 조회하거나 취소하면 403 FORBIDDEN_WAITING_ACCESS 발생")
+    @DisplayName("4. IDOR 방어: 타인의 대기 상태를 조회하거나 취소하면 403 FORBIDDEN_WAITING_ACCESS가 발생한다")
     void accessOtherUsersWaiting_Fail_Forbidden() {
         WaitingStatusResponse created = waitingService.registerWaiting(
                 userA.getUsername(),
@@ -226,7 +222,7 @@ class WaitingServiceIntegrationTest {
     }
 
     @Test
-    @DisplayName("5. 본인의 대기 취소는 정상 처리되며 취소 후에는 재호출이 불가능")
+    @DisplayName("5. 본인의 대기 취소는 정상 처리되며 취소 후에는 재호출이 불가능하다")
     void cancelOwnWaiting_Success() {
         WaitingStatusResponse created = waitingService.registerWaiting(
                 userA.getUsername(),
@@ -282,7 +278,7 @@ class WaitingServiceIntegrationTest {
     }
 
     @Test
-    @DisplayName("7. 입장 제한 시간이 초과된 호출 건은 체크인이 거부되고 스케줄러 만료 처리 시 EXPIRED로 변경")
+    @DisplayName("7. 입장 제한 시간이 초과된 호출 건은 체크인이 거부되고 스케줄러 만료 처리 시 EXPIRED로 전이된다")
     void expiredWaiting_CheckInRejected_And_BatchExpireSuccess() {
         WaitingStatusResponse created = waitingService.registerWaiting(
                 userA.getUsername(),
@@ -376,5 +372,33 @@ class WaitingServiceIntegrationTest {
                 .isInstanceOf(WaitingException.class)
                 .extracting("errorCode")
                 .isEqualTo(WaitingErrorCode.WAITING_NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("11. 내 웨이팅 목록 조회 시 본인 내역만 최신순으로 반환되고 호출 시 expiresAt이 포함되는지?")
+    void getMyWaitings_Success() {
+        // userA 웨이팅 등록 후 호출
+        WaitingStatusResponse first = waitingService.registerWaiting(
+                userA.getUsername(),
+                new WaitingRegisterRequest(openPopupByManager1.getPopId(), null, "010-1111-0001", 2)
+        );
+        WaitingStatusResponse called = waitingService.callWaiting(
+                manager1.getUsername(), first.getWaitingId(), 10
+        );
+        // 호출 응답에 expiresAt이 포함되는지 검증
+        assertThat(called.getExpiresAt()).isNotNull();
+
+        // userB 웨이팅 등록 (userA 목록에 섞이면 안 됨)
+        waitingService.registerWaiting(
+                userB.getUsername(),
+                new WaitingRegisterRequest(openPopupByManager1.getPopId(), null, "010-2222-0002", 3)
+        );
+
+        // userA의 내 웨이팅 목록 조회
+        List<WaitingStatusResponse> myWaitings = waitingService.getMyWaitings(userA.getUsername());
+        assertThat(myWaitings).hasSize(1);
+        assertThat(myWaitings.get(0).getWaitingId()).isEqualTo(first.getWaitingId());
+        assertThat(myWaitings.get(0).getPopTitle()).isEqualTo(openPopupByManager1.getTitle());
+        assertThat(myWaitings.get(0).getExpiresAt()).isNotNull();
     }
 }

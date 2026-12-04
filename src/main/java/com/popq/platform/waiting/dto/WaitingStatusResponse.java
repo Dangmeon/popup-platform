@@ -15,6 +15,7 @@ public class WaitingStatusResponse {
 
     private Long waitingId;          // 발급된 대기열 ID
     private Long popId;              // 팝업스토어 ID
+    private String popTitle;        // 팝업 이름
     private Integer peopleCount;           // 인원수
     private Integer queueNumber;     // 당일 대기 번호 (ex: 1번, 2번)
     private Long teamsAhead;         // 내 앞 대기 팀 수 (ex: 0팀, 3팀)
@@ -37,6 +38,7 @@ public class WaitingStatusResponse {
         return WaitingStatusResponse.builder()
                 .waitingId(queue.getWaitingId())
                 .popId(queue.getPopupStore().getPopId())
+                .popTitle(queue.getPopupStore().getTitle())
                 .queueNumber(queue.getQueueNumber())
                 .peopleCount(queue.getPeopleCount())
                 .status(queue.getWaitingStatus())

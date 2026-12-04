@@ -4,6 +4,8 @@ import com.popq.platform.favorite.repository.FavoriteRepository;
 import com.popq.platform.mypage.dto.MyFavoriteResponse;
 import com.popq.platform.mypage.dto.MyReservationResponse;
 import com.popq.platform.reservation.repository.ReservationRepository;
+import com.popq.platform.waiting.dto.WaitingStatusResponse;
+import com.popq.platform.waiting.service.WaitingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +17,7 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class MyPageService {
 
+    private final WaitingService waitingService;
     private final ReservationRepository reservationRepository;
     private final FavoriteRepository favoriteRepository;
 
@@ -32,5 +35,9 @@ public class MyPageService {
                 .stream()
                 .map(MyFavoriteResponse::from)
                 .toList();
+    }
+
+    public List<WaitingStatusResponse> getMyWaitings(String email) {
+        return waitingService.getMyWaitings(email);
     }
 }

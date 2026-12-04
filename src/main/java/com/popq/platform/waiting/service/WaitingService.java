@@ -121,6 +121,30 @@ public class WaitingService {
         return response;
     }
 
+    // 내 웨이팅 목록 조회
+    @Transactional(readOnly = true)
+    public List<WaitingStatusResponse> getMyWaitings(String username) {
+        User loginUser = findLoginUser(username);
+        List<WaitingQueue> myQueues = waitingQueueRepository.findMyWaitings(loginUser.getId());
+
+        return myQueues.stream().map(queue -> {
+            Long teamsAhead = null;
+            Integer minutesPerTeam = null;
+
+            if (queue.getWaitingStatus() == WaitingStatus.WAITING) {
+                LocalDateTime startOfDay = queue.getJoinedAt().toLocalDate().atStartOfDay();
+                teamsAhead = waitingQueueRepository.countTeamsAhead(
+                        queue.getPopupStore().getPopId(),
+                        WaitingStatus.WAITING,
+                        queue.getQueueNumber(),
+                        startOfDay
+                );
+                minutesPerTeam = 5;
+            }
+            return WaitingStatusResponse.of(queue, teamsAhead, minutesPerTeam);
+        }).toList();
+    }
+
     // 현재 대기 상태 조회 메소드(조회는 ReadOnly)
     @Transactional(readOnly = true) //readonly
     public WaitingStatusResponse getWaitingStatus(String username,Long waitingId) {
