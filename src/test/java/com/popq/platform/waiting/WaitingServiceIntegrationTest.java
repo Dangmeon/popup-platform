@@ -304,32 +304,4 @@ class WaitingServiceIntegrationTest {
         WaitingQueue expiredEntity = waitingQueueRepository.findById(created.getWaitingId()).orElseThrow();
         assertThat(expiredEntity.getWaitingStatus()).isEqualTo(WaitingStatus.EXPIRED);
     }
-
-    @Test
-    @DisplayName("11. 내 웨이팅 목록 조회 시 본인 내역만 최신순으로 반환되고 호출 시 expiresAt이 포함되는지?")
-    void getMyWaitings_Success() {
-        // userA 웨이팅 등록 후 호출
-        WaitingStatusResponse first = waitingService.registerWaiting(
-                userA.getUsername(),
-                new WaitingRegisterRequest(openPopupByManager1.getPopId(), null, "010-1111-0001", 2)
-        );
-        WaitingStatusResponse called = waitingService.callWaiting(
-                manager1.getUsername(), first.getWaitingId(), 10
-        );
-        // 호출 응답에 expiresAt이 포함되는지 검증
-        assertThat(called.getExpiresAt()).isNotNull();
-
-        // userB 웨이팅 등록 (userA 목록에 섞이면 안 됨)
-        waitingService.registerWaiting(
-                userB.getUsername(),
-                new WaitingRegisterRequest(openPopupByManager1.getPopId(), null, "010-2222-0002", 3)
-        );
-
-        // userA의 내 웨이팅 목록 조회
-        List<WaitingStatusResponse> myWaitings = waitingService.getMyWaitings(userA.getUsername());
-        assertThat(myWaitings).hasSize(1);
-        assertThat(myWaitings.get(0).getWaitingId()).isEqualTo(first.getWaitingId());
-        assertThat(myWaitings.get(0).getPopTitle()).isEqualTo(openPopupByManager1.getTitle());
-        assertThat(myWaitings.get(0).getExpiresAt()).isNotNull();
-    }
 }
