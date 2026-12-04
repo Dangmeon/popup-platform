@@ -4,7 +4,7 @@
 
 팝업스토어 예약 · 현장 웨이팅 · 입장 관리 · 굿즈 주문/결제 통합 플랫폼
 
-[프로젝트 소개](#-프로젝트-소개) · [주요 기능](#-주요-기능) · [화면 소개](#-화면-소개) · [기술 스택](#-기술-스택) · [실행 방법](#-실행-방법)
+[프로젝트 소개](##-프로젝트-소개) · [주요 기능](##-주요-기능) · [화면 소개](##-화면-소개) · [기술 스택](##-기술-스택) · [실행 방법](##-실행-방법)
 
 </div>
 
@@ -68,10 +68,10 @@ POPQ는 팝업스토어 이용 과정에서 발생하는 여러 단절 지점을
 
 | 구분 | Backend | Backend | Backend | Backend | Frontend | Frontend |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 프로필 | 🧑‍💻 | 🧑‍💻 | 🧑‍💻 | 🧑‍💻 | 🧑‍💻 | 🧑‍💻 |
-| 이름 | 팀원 1 | 팀원 2 | 팀원 3 | 팀원 4 | 팀원 5 | 팀원 6 |
-| GitHub | 추가 예정 | 추가 예정 | 추가 예정 | 추가 예정 | 추가 예정 | 추가 예정 |
-| 담당 역할 | — | — | — | — | — | — |
+| 프로필 | <img width="200" height="200" alt="강아지" src="https://github.com/user-attachments/assets/b16cbe63-92c5-4511-8988-5e05d6821798" /> | <img width="200" height="200" alt="물범" src="https://github.com/user-attachments/assets/bc9d6a50-1064-43ae-a75f-4df53a2d5bd6" /> | <img width="200" height="200" alt="고양이" src="https://github.com/user-attachments/assets/f1124aa9-b7bf-453f-b89e-7544078e8b47" /> | <img width="200" height="200" alt="해달" src="https://github.com/user-attachments/assets/4b7f37aa-44df-492b-97ac-d2bbb789e866" /> | <img width="200" height="200" alt="레서판다" src="https://github.com/user-attachments/assets/0b44faa8-81a3-4edc-8040-5d52fa9ed2ca" /> | <img width="200" height="200" alt="원숭이" src="https://github.com/user-attachments/assets/0682a914-ef08-4df0-af18-f79d433a3659" /> |
+| 이름 | 정세호 | 이다연 | 정두현 | 안성현 | 김태후 | 이윤혁 |
+| GitHub | [GitHub](https://github.com/Jeongseho2217) | [GitHub](https://github.com/Dangmeon) | [GitHub](https://github.com/Jdh104810) | [GitHub](https://github.com/malbono200) | [GitHub](https://github.com/taehoo03) | [GitHub](https://github.com/lyhhhh222) |
+| 담당 역할 | 현장 대기열<br>AI 매출 예측<br>고객센터 Q&A<br>찜<br>실시간 알림 | 예약<br>주문<br>결제<br>재고 관리<br>매출 집계 | 회원가입·로그인<br>회원 관리<br>비밀번호 재설정<br>쿠폰 | 팝업 관리<br>회차 관리<br>굿즈 관리<br>이미지 관리<br>관리자 대시보드 | 메인페이지<br>팝업 상세<br>예약·웨이팅<br>마이페이지<br>관리자·매출 화면 | 굿즈·팝업 목록<br>검색·필터<br>장바구니<br>주문·결제 화면<br>할인·배송지 |
 
 <br>
 
@@ -168,7 +168,20 @@ POPQ는 팝업스토어 이용 과정에서 발생하는 여러 단절 지점을
 
 <br>
 
-## API 명세
+## API 명세서
+
+서비스의 도메인별 API 엔드포인트, HTTP Method,
+사용자 접근 권한 및 요청·응답 데이터를 정의하였습니다.
+<br><br>
+[전체 API 명세서 보기](https://app.notion.com/p/API-40ddfc7441dd821592d601032c38b904?source=copy_link)
+
+| 인증·회원 | 예약 |
+| :---: | :---: |
+| <img width="450" height="300" alt="스크린샷 2026-12-04 오전 10 44 01" src="https://github.com/user-attachments/assets/86f2f3a0-b42d-4542-b119-68149ec70365" /> | <img width="450" height="300" alt="스크린샷 2026-12-04 오전 10 45 29" src="https://github.com/user-attachments/assets/73f4c6e3-bf82-4f04-8841-86667211a7b1" /> |
+| **팝업스토어** | **현장 대기열** |
+| <img width="450" height="300" alt="스크린샷 2026-12-04 오전 10 45 46" src="https://github.com/user-attachments/assets/e47c9a1f-95fb-4975-a70e-0cc36cbc8eed" /> | <img width="450" height="300" alt="image" src="https://github.com/user-attachments/assets/3bec9d36-bf6c-4b1e-828a-23b379294229" /> |
+| **장바구니** | **매출** |
+| <img width="450" height="300" alt="image" src="https://github.com/user-attachments/assets/69f78afe-a700-46be-b834-eeb0b19b6b40" /> | <img width="450" height="300" alt="image" src="https://github.com/user-attachments/assets/57886ede-642e-41ac-ab06-754df5050463" />
 
 <br>
 
