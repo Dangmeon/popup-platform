@@ -10,6 +10,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * 현장 대기열 등록 API
  * POST /api/waitings
@@ -33,6 +35,15 @@ public class WaitingController {
     ) {
         WaitingStatusResponse response = waitingService.registerWaiting(username, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    // 내 웨이팅 목록 조회 (반드시 /{waitingId} 위에 배치)
+    @GetMapping("/me")
+    public ResponseEntity<List<WaitingStatusResponse>> getMyWaitings(
+            @AuthenticationPrincipal String username
+    ) {
+        List<WaitingStatusResponse> responses = waitingService.getMyWaitings(username);
+        return ResponseEntity.ok(responses);
     }
 
     // 조회
