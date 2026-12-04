@@ -60,24 +60,26 @@ public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
             + " WHERE t.popupStore.popId = :popId AND t.endTime > :reservEnd")
     boolean existsAfterReservEnd(@Param("popId") Long popId, @Param("reservEnd") String reservEnd);
 
+    // 팝업의 회차 중 예약 이력이 있는 회차 ID 목록 (취소, 만료된 예약도 포함)
+    // 회차 목록에서 회차마다 조회하지 않도록 한 번에 가져옴
+    @Query("SELECT DISTINCT r.timeSlot.timeSlotId FROM Reservation r WHERE r.timeSlot.popupStore.popId = :popId")
+    List<Long> findReservedSlotIdsByPopId(@Param("popId") Long popId);
+
     // [예약 연동] 비관적 락 조회
     // 같은 회차를 동시에 수정하려는 요청은 앞 트랜잭션이 끝날 때까지 대기
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM TimeSlot t WHERE t.timeSlotId = :timeSlotId")
     Optional<TimeSlot> findByIdForUpdate(@Param("timeSlotId") Long timeSlotId);
 
-    //
-
     // 팝업 종료 시: 특정 날짜 이후이거나, 오늘 날짜이면서 아직 시작 전인 OPEN 회차 조회
     @Query("SELECT t FROM TimeSlot t WHERE t.popupStore.popId = :popId AND t.slotStatus = 'OPEN' "
             + "AND (t.slotDate > :today OR (t.slotDate = :today AND t.startTime > :nowTime))")
-    List<TimeSlot> findUpcomingOpenSlots(@Param("popId") Long popId,
-                                         @Param("today") LocalDate today,
-                                         @Param("nowTime") String nowTime);
+    List<TimeSlot> findUpcomingOpenSlots(@Param("popId") Long popId, @Param("today") LocalDate today, @Param("nowTime") String nowTime);
 
-    // 스케줄러용: PAUSE 상태인 팝업 중 시작 시간이 다가왔거나 지난 OPEN 회차 조회
+    // 스케줄러용 : PAUSED 팝업의 OPEN 회차 중 시작 시각이 (지난 실행 시각, 이번 실행 시각] 사이인 회차
+    // 중지 이전에 이미 시작한(끝난) 회차는 대상에서 빠지므로 과거 예약 기록이 취소되지 않음
     @Query("SELECT t FROM TimeSlot t WHERE t.popupStore.opStatus = 'PAUSED' AND t.slotStatus = 'OPEN' "
-            + "AND (t.slotDate < :today OR (t.slotDate = :today AND t.startTime <= :nowTime))")
-    List<TimeSlot> findPausedStartedOpenSlots(@Param("today") LocalDate today,
-                                              @Param("nowTime") String nowTime);
+            + "AND (t.slotDate > :fromDate OR (t.slotDate = :fromDate AND t.startTime > :fromTime)) "
+            + "AND (t.slotDate < :toDate OR (t.slotDate = :toDate AND t.startTime <= :toTime))")
+    List<TimeSlot> findPausedSlotsStartedBetween(@Param("fromDate") LocalDate fromDate, @Param("fromTime") String fromTime, @Param("toDate") LocalDate toDate, @Param("toTime") String toTime);
 }
