@@ -40,6 +40,7 @@ public class WaitingService {
     private final ApplicationEventPublisher eventPublisher;
     private final UserRepository userRepository;
     private final PopupAccessService popupAccessService;
+    private static final java.time.ZoneId KST = java.time.ZoneId.of("Asia/Seoul");
 
     // 현장 대기열 등록
 
@@ -382,7 +383,11 @@ public class WaitingService {
 
     // 팝업 운영 상태, 운영 기간, 운영 시간 검증 헬퍼
     private boolean isAvailableForWaiting(PopupStore popup) {
-        return isAvailableForWaiting(popup, LocalDate.now(), java.time.LocalTime.now());
+        return isAvailableForWaiting(
+                popup,
+                LocalDate.now(KST),
+                java.time.LocalTime.now(KST)
+        );
     }
 
     // 통합 테스트에서 시간 경계(14:59 vs 15:00)를 검증할 수 있도록 분리
