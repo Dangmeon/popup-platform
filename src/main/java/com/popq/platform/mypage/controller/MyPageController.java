@@ -3,6 +3,7 @@ package com.popq.platform.mypage.controller;
 import com.popq.platform.mypage.dto.MyFavoriteResponse;
 import com.popq.platform.mypage.dto.MyReservationResponse;
 import com.popq.platform.mypage.service.MyPageService;
+import com.popq.platform.waiting.dto.WaitingStatusResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -27,5 +28,11 @@ public class MyPageController {
     @GetMapping("/favorites")
     public ResponseEntity<List<MyFavoriteResponse>> getMyFavorites(@AuthenticationPrincipal String email) {
         return ResponseEntity.ok(myPageService.getMyFavorites(email));
+    }
+
+    // 내 웨이팅 목록 조회
+    @GetMapping("/waiting")
+    public ResponseEntity<List<WaitingStatusResponse>> getMyWaitings(@AuthenticationPrincipal String email) {
+        return ResponseEntity.ok(myPageService.getMyWaitings(email));
     }
 }

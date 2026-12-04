@@ -37,15 +37,6 @@ public class WaitingController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    // 내 웨이팅 목록 조회 (반드시 /{waitingId} 위에 배치)
-    @GetMapping("/me")
-    public ResponseEntity<List<WaitingStatusResponse>> getMyWaitings(
-            @AuthenticationPrincipal String username
-    ) {
-        List<WaitingStatusResponse> responses = waitingService.getMyWaitings(username);
-        return ResponseEntity.ok(responses);
-    }
-
     // 조회
     @GetMapping("/{waitingId}")
     public ResponseEntity<WaitingStatusResponse> getWaitingStatus(
