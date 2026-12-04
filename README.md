@@ -4,12 +4,12 @@
 
 팝업스토어 예약 · 현장 웨이팅 · 입장 관리 · 굿즈 주문/결제 통합 플랫폼
 
-[프로젝트 소개](##-프로젝트-소개) · [주요 기능](##-주요-기능) · [화면 소개](##-화면-소개) · [기술 스택](##-기술-스택) · [실행 방법](##-실행-방법)
+[프로젝트 소개](#프로젝트-소개) · [주요 기능](#주요-기능) · [화면 소개](#화면-소개) · [기술 스택](#기술-스택) · [성능 테스트](#성능-테스트) · [CI/CD](#cicd) · [실행 방법](#실행-방법)
 
 </div>
 
 ## 프로젝트 소개
-<p align="center">   <img     width="620"     alt="POPQ 프로젝트 소개"     src="https://github.com/user-attachments/assets/281c0d53-cefa-4211-a646-dd168d28cad9"   /> </p>
+<p align="center">   <img     width="620"     alt="POPQ 프로젝트 소개"     src="https://github.com/user-attachments/assets/e0191466-9b77-45fd-83c0-793cd23d2469"   /> </p>
 
 팝업스토어 예약부터 굿즈 주문/결제까지 한 번에 이용할 수 있는 팝업스토어 통합 플랫폼입니다.
 
@@ -69,7 +69,7 @@ POPQ는 팝업스토어 이용 과정에서 발생하는 여러 단절 지점을
 | 구분 | Backend | Backend | Backend | Backend | Frontend | Frontend |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | 프로필 | <img width="200" height="200" alt="강아지" src="https://github.com/user-attachments/assets/b16cbe63-92c5-4511-8988-5e05d6821798" /> | <img width="200" height="200" alt="물범" src="https://github.com/user-attachments/assets/bc9d6a50-1064-43ae-a75f-4df53a2d5bd6" /> | <img width="200" height="200" alt="고양이" src="https://github.com/user-attachments/assets/f1124aa9-b7bf-453f-b89e-7544078e8b47" /> | <img width="200" height="200" alt="해달" src="https://github.com/user-attachments/assets/4b7f37aa-44df-492b-97ac-d2bbb789e866" /> | <img width="200" height="200" alt="레서판다" src="https://github.com/user-attachments/assets/0b44faa8-81a3-4edc-8040-5d52fa9ed2ca" /> | <img width="200" height="200" alt="원숭이" src="https://github.com/user-attachments/assets/0682a914-ef08-4df0-af18-f79d433a3659" /> |
-| 이름 | 정세호 | 이다연 | 정두현 | 안성현 | 김태후 | 이윤혁 |
+| 이름 | 정세호(팀장) | 이다연 | 정두현 | 안성현 | 김태후 | 이윤혁 |
 | GitHub | [GitHub](https://github.com/Jeongseho2217) | [GitHub](https://github.com/Dangmeon) | [GitHub](https://github.com/Jdh104810) | [GitHub](https://github.com/malbono200) | [GitHub](https://github.com/taehoo03) | [GitHub](https://github.com/lyhhhh222) |
 | 담당 역할 | 현장 대기열<br>AI 매출 예측<br>고객센터 Q&A<br>찜<br>실시간 알림 | 예약<br>주문<br>결제<br>재고 관리<br>매출 집계 | 회원가입·로그인<br>회원 관리<br>비밀번호 재설정<br>쿠폰 | 팝업 관리<br>회차 관리<br>굿즈 관리<br>이미지 관리<br>관리자 대시보드 | 메인페이지<br>팝업 상세<br>예약·웨이팅<br>마이페이지<br>관리자·매출 화면 | 굿즈·팝업 목록<br>검색·필터<br>장바구니<br>주문·결제 화면<br>할인·배송지 |
 
@@ -143,12 +143,13 @@ POPQ는 팝업스토어 이용 과정에서 발생하는 여러 단절 지점을
 
 | 분류 | 기술 |
 | :--- | :--- |
-| **Backend** | ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.1-6DB33F?style=flat-square&logo=springboot&logoColor=white) ![Spring Security](https://img.shields.io/badge/Spring%20Security-6DB33F?style=flat-square&logo=springsecurity&logoColor=white) ![JPA](https://img.shields.io/badge/Spring%20Data%20JPA-6DB33F?style=flat-square&logo=spring&logoColor=white) ![Hibernate](https://img.shields.io/badge/Hibernate-59666C?style=flat-square&logo=hibernate&logoColor=white) ![Maven](https://img.shields.io/badge/Maven-C71A36?style=flat-square&logo=apachemaven&logoColor=white) |
+| **Backend** | ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.1-6DB33F?style=flat-square&logo=springboot&logoColor=white) ![Spring Security](https://img.shields.io/badge/Spring%20Security-6DB33F?style=flat-square&logo=springsecurity&logoColor=white) ![JPA](https://img.shields.io/badge/Spring%20Data%20JPA-6DB33F?style=flat-square&logo=spring&logoColor=white) ![Hibernate](https://img.shields.io/badge/Hibernate-59666C?style=flat-square&logo=hibernate&logoColor=white) ![Maven](https://img.shields.io/badge/Maven-C71A36?style=flat-square&logo=apachemaven&logoColor=white) ![ZXing](https://img.shields.io/badge/ZXing-4285F4?style=flat-square) |
 | **Frontend** | ![React](https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black) ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white) ![Axios](https://img.shields.io/badge/Axios-5A29E4?style=flat-square&logo=axios&logoColor=white) ![CSS](https://img.shields.io/badge/CSS-1572B6?style=flat-square&logo=css&logoColor=white) ![React Router](https://img.shields.io/badge/React%20Router-CA4245?style=flat-square&logo=reactrouter&logoColor=white) |
 | **Database / Cache** | ![Oracle](https://img.shields.io/badge/Oracle-F80000?style=flat-square) ![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white) |
 | **Security / Communication** | ![JWT](https://img.shields.io/badge/JWT-000000?style=flat-square&logo=jsonwebtokens&logoColor=white) ![BCrypt](https://img.shields.io/badge/BCrypt-475569?style=flat-square) ![REST API](https://img.shields.io/badge/REST%20API-009688?style=flat-square) ![WebSocket](https://img.shields.io/badge/WebSocket-010101?style=flat-square) ![STOMP](https://img.shields.io/badge/STOMP-64748B?style=flat-square) ![Spring Mail](https://img.shields.io/badge/Spring%20Mail-6DB33F?style=flat-square&logo=spring&logoColor=white) |
 | **External API** | ![Toss Payments](https://img.shields.io/badge/Toss%20Payments-0064FF?style=flat-square) ![Naver Maps](https://img.shields.io/badge/Naver%20Maps-03C75A?style=flat-square&logo=naver&logoColor=white) ![Groq](https://img.shields.io/badge/Groq%20API-F55036?style=flat-square) |
-| **Deployment** | ![AWS](https://img.shields.io/badge/AWS-FF9900?style=flat-square) ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)|
+| **Testing / Performance** | ![Postman](https://img.shields.io/badge/Postman-FF6C37?style=flat-square&logo=postman&logoColor=white) ![k6](https://img.shields.io/badge/k6-7D64FF?style=flat-square&logo=k6&logoColor=white) ![WireMock](https://img.shields.io/badge/WireMock-FF6B35?style=flat-square) |
+| **Deployment** | ![AWS](https://img.shields.io/badge/AWS-FF9900?style=flat-square) ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white) ![Nginx](https://img.shields.io/badge/Nginx-009639?style=flat-square&logo=nginx&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white) |
 | **Collaboration / Tools** | ![Git](https://img.shields.io/badge/Git-F05032?style=flat-square&logo=git&logoColor=white) ![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white) ![Figma](https://img.shields.io/badge/Figma-F24E1E?style=flat-square&logo=figma&logoColor=white) ![IntelliJ IDEA](https://img.shields.io/badge/IntelliJ%20IDEA-000000?style=flat-square&logo=intellijidea&logoColor=white) |
 
 <br>
@@ -318,7 +319,9 @@ npm run dev
 
 `VITE_` 환경 변수는 브라우저에 노출되므로 공개 가능한 클라이언트 키만 설정합니다. Toss Secret Key 등 서버 비밀 키는 백엔드에서만 관리합니다.
 
-## 배포
+## CI/CD 및 배포
+<img width="1774" height="887" alt="image" src="https://github.com/user-attachments/assets/26eaf560-c39c-4ad7-b0c2-423b80038309" />
+
 
 | 구분 | 내용 |
 | :--- | :--- |
