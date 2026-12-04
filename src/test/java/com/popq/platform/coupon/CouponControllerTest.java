@@ -4,6 +4,8 @@ import com.popq.platform.auth.config.JwtTokenProvider;
 import com.popq.platform.auth.config.SecurityConfig;
 import com.popq.platform.coupon.controller.AdminCouponController;
 import com.popq.platform.coupon.controller.CouponController;
+import com.popq.platform.coupon.dto.AdminCouponResponse;
+import com.popq.platform.coupon.dto.AdminCouponResponse;
 import com.popq.platform.coupon.dto.UserCouponResponse;
 import com.popq.platform.coupon.service.CouponService;
 import org.junit.jupiter.api.DisplayName;
@@ -92,6 +94,46 @@ class CouponControllerTest {
                 .andExpect(status().isForbidden());
 
         then(couponService).should(never()).createCoupon(any());
+    }
+
+    @Test
+    @DisplayName("관리자 전체 쿠폰 목록 조회 요청 시 200 OK와 쿠폰 목록 JSON을 반환한다")
+    void getAllCoupons_success() throws Exception {
+        String token = "admin.jwt.token";
+        mockValidToken(token, "admin@gmail.com", "ADMIN");
+
+        AdminCouponResponse coupon = AdminCouponResponse.builder()
+                .couponId(1L)
+                .name("오픈 기념 5,000원 할인 쿠폰")
+                .discountAmount(5000)
+                .stock(100)
+                .expiredAt(LocalDateTime.of(2026, 12, 31, 23, 59, 59))
+                .build();
+
+        given(couponService.getAllCoupons()).willReturn(List.of(coupon));
+
+        mockMvc.perform(get("/api/admin/coupons")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].couponId").value(1))
+                .andExpect(jsonPath("$[0].name").value("오픈 기념 5,000원 할인 쿠폰"))
+                .andExpect(jsonPath("$[0].discountAmount").value(5000))
+                .andExpect(jsonPath("$[0].stock").value(100));
+
+        then(couponService).should().getAllCoupons();
+    }
+
+    @Test
+    @DisplayName("MANAGER가 전체 쿠폰 목록 조회를 요청하면 403을 반환한다")
+    void getAllCoupons_fail_manager() throws Exception {
+        String token = "manager.jwt.token";
+        mockValidToken(token, "manager@gmail.com", "MANAGER");
+
+        mockMvc.perform(get("/api/admin/coupons")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
+
+        then(couponService).should(never()).getAllCoupons();
     }
 
     @Test

@@ -3,7 +3,9 @@ package com.popq.platform.coupon;
 import com.popq.platform.auth.entity.Role;
 import com.popq.platform.auth.entity.User;
 import com.popq.platform.auth.repository.UserRepository;
+import com.popq.platform.coupon.dto.AdminCouponResponse;
 import com.popq.platform.coupon.dto.CouponCreateRequest;
+import com.popq.platform.coupon.dto.AdminCouponResponse;
 import com.popq.platform.coupon.dto.UserCouponResponse;
 import com.popq.platform.coupon.entity.Coupon;
 import com.popq.platform.coupon.entity.UserCoupon;
@@ -84,6 +86,27 @@ class CouponServiceTest {
 
         assertThat(createdId).isEqualTo(10L);
         then(couponRepository).should().save(any(Coupon.class));
+    }
+
+    @Test
+    @DisplayName("전체 쿠폰 조회 시 CouponResponse 리스트로 반환한다")
+    void getAllCoupons_success() {
+        LocalDateTime expiredAt = LocalDateTime.of(2026, 12, 31, 23, 59, 59);
+        Coupon coupon1 = createCoupon(1L, "오픈 기념 쿠폰", 5000, 100, expiredAt);
+        Coupon coupon2 = createCoupon(2L, "테스트 쿠폰", 3000, 45, expiredAt);
+
+        given(couponRepository.findAll()).willReturn(List.of(coupon1, coupon2));
+
+        List<AdminCouponResponse> responses = couponService.getAllCoupons();
+
+        assertThat(responses).hasSize(2);
+        assertThat(responses.get(0).getCouponId()).isEqualTo(1L);
+        assertThat(responses.get(0).getName()).isEqualTo("오픈 기념 쿠폰");
+        assertThat(responses.get(0).getDiscountAmount()).isEqualTo(5000);
+        assertThat(responses.get(0).getStock()).isEqualTo(100);
+        assertThat(responses.get(1).getCouponId()).isEqualTo(2L);
+        assertThat(responses.get(1).getName()).isEqualTo("테스트 쿠폰");
+        then(couponRepository).should().findAll();
     }
 
     @Test

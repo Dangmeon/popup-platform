@@ -2,7 +2,9 @@ package com.popq.platform.coupon.service;
 
 import com.popq.platform.auth.entity.User;
 import com.popq.platform.auth.repository.UserRepository;
+import com.popq.platform.coupon.dto.AdminCouponResponse;
 import com.popq.platform.coupon.dto.CouponCreateRequest;
+import com.popq.platform.coupon.dto.AdminCouponResponse;
 import com.popq.platform.coupon.dto.UserCouponResponse;
 import com.popq.platform.coupon.entity.Coupon;
 import com.popq.platform.coupon.entity.UserCoupon;
@@ -34,6 +36,14 @@ public class CouponService {
                 .build();
 
         return couponRepository.save(coupon).getId();
+    }
+
+    // 관리자 쿠폰 목록 조회
+    @Transactional(readOnly = true)
+    public List<AdminCouponResponse> getAllCoupons() {
+        return couponRepository.findAll().stream()
+                .map(AdminCouponResponse::from)
+                .toList();
     }
 
     // 사용자 쿠폰 발급
