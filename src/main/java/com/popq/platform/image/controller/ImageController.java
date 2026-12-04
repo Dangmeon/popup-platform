@@ -26,4 +26,14 @@ public class ImageController {
     public ImageResponse uploadImage(@RequestParam(value = "file", required = false) MultipartFile file) {
         return service.uploadImage(file);
     }
+
+    // 배너 업로드
+    // form-data, key = file(webp), posterUrl(대표 이미지 경로), type(h 또는 v)
+    // 저장 이름 : banner-{대표 이미지 이름}-{h|v}.webp
+    @PostMapping(value = "/api/admin/images/banner", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ImageResponse uploadBanner(@RequestParam(value = "file", required = false) MultipartFile file,
+                                      @RequestParam(value = "posterUrl", required = false) String posterUrl,
+                                      @RequestParam(value = "type", required = false) String type) {
+        return service.uploadBanner(file, posterUrl, type);
+    }
 }
