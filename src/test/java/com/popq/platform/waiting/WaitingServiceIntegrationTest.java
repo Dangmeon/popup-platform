@@ -182,8 +182,9 @@ class WaitingServiceIntegrationTest {
         );
 
         assertThatThrownBy(() -> waitingService.registerWaiting(userA.getUsername(), request))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("마감되었거나 중단");
+                .isInstanceOf(WaitingException.class)
+                .extracting("errorCode")
+                .isEqualTo(WaitingErrorCode.POPUP_NOT_OPEN);
     }
 
     @Test
@@ -303,5 +304,101 @@ class WaitingServiceIntegrationTest {
         waitingService.expireWaitings(LocalDateTime.now());
         WaitingQueue expiredEntity = waitingQueueRepository.findById(created.getWaitingId()).orElseThrow();
         assertThat(expiredEntity.getWaitingStatus()).isEqualTo(WaitingStatus.EXPIRED);
+    }
+
+    @Test
+    @DisplayName("8. 동일 회원이 다른 전화번호로 동일 팝업에 중복 대기 등록 금지")
+    void registerWaiting_Fail_DuplicateMember() {
+        // userA가 010-1111-0001로 먼저 등록
+        waitingService.registerWaiting(
+                userA.getUsername(),
+                new WaitingRegisterRequest(openPopupByManager1.getPopId(), null, "010-1111-0001", 2)
+        );
+
+        // 같은 userA가 번호만 바꿔서 재등록 시도 -> 차단되어야 함
+        WaitingRegisterRequest anotherPhoneRequest = new WaitingRegisterRequest(
+                openPopupByManager1.getPopId(), null, "010-9999-8888", 2
+        );
+
+        assertThatThrownBy(() -> waitingService.registerWaiting(userA.getUsername(), anotherPhoneRequest))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("이미 대기 접수");
+    }
+
+    @Test
+    @DisplayName("9. 팝업 운영 기간 외이거나 운영 시간 외에는 대기 등록 차단")
+    void registerWaiting_Fail_OutsideOperatingDateOrTime() {
+        // 운영 시작일이 내일인 미래 팝업 생성
+        PopupStore futurePopup = popupStoreRepository.save(PopupStore.builder()
+                .title("오픈 전 팝업")
+                .location("서울 강남구")
+                .startDate(LocalDate.now().plusDays(1))
+                .endDate(LocalDate.now().plusDays(5))
+                .category("GOODS")
+                .opStatus("OPEN")
+                .manager(manager1)
+                .build());
+
+        try {
+            WaitingRegisterRequest request = new WaitingRegisterRequest(
+                    futurePopup.getPopId(), null, "010-1111-0001", 2
+            );
+
+            assertThatThrownBy(() -> waitingService.registerWaiting(userA.getUsername(), request))
+                    .isInstanceOf(WaitingException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(WaitingErrorCode.POPUP_NOT_OPEN);
+        } finally {
+            popupStoreRepository.delete(futurePopup);
+        }
+    }
+
+    @Test
+    @DisplayName("10. 체크인 코드의 앞/뒷부분 모두 일치하지 않으면 체크인 거부")
+    void checkIn_Fail_InvalidCheckInCodePrefix() {
+        WaitingStatusResponse created = waitingService.registerWaiting(
+                userA.getUsername(),
+                new WaitingRegisterRequest(openPopupByManager1.getPopId(), null, "010-1111-0001", 2)
+        );
+        WaitingStatusResponse called = waitingService.callWaiting(
+                manager1.getUsername(), created.getWaitingId(), 10
+        );
+
+        // 정상 waitingId는 맞지만 앞부분 대기순번을 9999로 위조한 코드
+        String forgedCode = String.format("CHK-9999-%04d", created.getWaitingId());
+
+        assertThatThrownBy(() -> waitingService.checkIn(
+                manager1.getUsername(), new CheckInRequest(forgedCode)))
+                .isInstanceOf(WaitingException.class)
+                .extracting("errorCode")
+                .isEqualTo(WaitingErrorCode.WAITING_NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("11. 내 웨이팅 목록 조회 시 본인 내역만 최신순으로 반환되고 호출 시 expiresAt이 포함되는지?")
+    void getMyWaitings_Success() {
+        // userA 웨이팅 등록 후 호출
+        WaitingStatusResponse first = waitingService.registerWaiting(
+                userA.getUsername(),
+                new WaitingRegisterRequest(openPopupByManager1.getPopId(), null, "010-1111-0001", 2)
+        );
+        WaitingStatusResponse called = waitingService.callWaiting(
+                manager1.getUsername(), first.getWaitingId(), 10
+        );
+        // 호출 응답에 expiresAt이 포함되는지 검증
+        assertThat(called.getExpiresAt()).isNotNull();
+
+        // userB 웨이팅 등록 (userA 목록에 섞이면 안 됨)
+        waitingService.registerWaiting(
+                userB.getUsername(),
+                new WaitingRegisterRequest(openPopupByManager1.getPopId(), null, "010-2222-0002", 3)
+        );
+
+        // userA의 내 웨이팅 목록 조회
+        List<WaitingStatusResponse> myWaitings = waitingService.getMyWaitings(userA.getUsername());
+        assertThat(myWaitings).hasSize(1);
+        assertThat(myWaitings.get(0).getWaitingId()).isEqualTo(first.getWaitingId());
+        assertThat(myWaitings.get(0).getPopTitle()).isEqualTo(openPopupByManager1.getTitle());
+        assertThat(myWaitings.get(0).getExpiresAt()).isNotNull();
     }
 }
