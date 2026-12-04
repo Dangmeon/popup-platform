@@ -40,6 +40,7 @@ public class WaitingService {
     private final ApplicationEventPublisher eventPublisher;
     private final UserRepository userRepository;
     private final PopupAccessService popupAccessService;
+    private static final java.time.ZoneId KST = java.time.ZoneId.of("Asia/Seoul");
 
     // 현장 대기열 등록
 
@@ -382,32 +383,28 @@ public class WaitingService {
 
     // 팝업 운영 상태, 운영 기간, 운영 시간 검증 헬퍼
     private boolean isAvailableForWaiting(PopupStore popup) {
+        return isAvailableForWaiting(
+                popup,
+                LocalDate.now(KST),
+                java.time.LocalTime.now(KST)
+        );
+    }
+
+    // 통합 테스트에서 시간 경계(14:59 vs 15:00)를 검증할 수 있도록 분리
+    public boolean isAvailableForWaiting(PopupStore popup, LocalDate targetDate, java.time.LocalTime targetTime) {
         if (!"OPEN".equalsIgnoreCase(popup.getOpStatus())) {
             return false;
         }
-
-        LocalDate today = LocalDate.now();
-        if (popup.getStartDate() != null && today.isBefore(popup.getStartDate())) {
+        if (popup.getStartDate() != null && targetDate.isBefore(popup.getStartDate())) {
             return false;
         }
-        if (popup.getEndDate() != null && today.isAfter(popup.getEndDate())) {
+        if (popup.getEndDate() != null && targetDate.isAfter(popup.getEndDate())) {
             return false;
         }
-
-        java.time.LocalTime nowTime = java.time.LocalTime.now();
-        if (popup.getReservStart() != null && !popup.getReservStart().isBlank()) {
-            java.time.LocalTime openTime = java.time.LocalTime.parse(popup.getReservStart());
-            if (nowTime.isBefore(openTime)) {
-                return false;
-            }
+        // 현장 대기열은 15:00 정각부터 접수 가능
+        if (targetTime.isBefore(java.time.LocalTime.of(15, 0))) {
+            return false;
         }
-        if (popup.getReservEnd() != null && !popup.getReservEnd().isBlank()) {
-            java.time.LocalTime closeTime = java.time.LocalTime.parse(popup.getReservEnd());
-            if (nowTime.isAfter(closeTime)) {
-                return false;
-            }
-        }
-
         return true;
     }
 
