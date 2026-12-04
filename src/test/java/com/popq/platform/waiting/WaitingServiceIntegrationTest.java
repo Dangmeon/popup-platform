@@ -401,4 +401,44 @@ class WaitingServiceIntegrationTest {
         assertThat(myWaitings.get(0).getPopTitle()).isEqualTo(openPopupByManager1.getTitle());
         assertThat(myWaitings.get(0).getExpiresAt()).isNotNull();
     }
+
+    @Test
+    @DisplayName("12. 시간 경계 검증: 14:59:59에는 차단되고, reservEnd가 15:00으로 설정되어도 15:00:00부터는 등록 가능하다")
+    void waitingTimeBoundary_15OClock_Success() {
+        PopupStore popupWithReservTime = popupStoreRepository.save(PopupStore.builder()
+                .title("예약/대기 시간 분리 테스트 팝업")
+                .location("서울 성동구")
+                .startDate(LocalDate.now().minusDays(1))
+                .endDate(LocalDate.now().plusDays(7))
+                .reservStart("10:00")
+                .reservEnd("15:00")
+                .category("GOODS")
+                .opStatus("OPEN")
+                .manager(manager1)
+                .build());
+
+        try {
+            LocalDate today = LocalDate.now();
+
+            // 1) 14:59:59 -> 15:00 이전이므로 대기 등록 불가
+            boolean beforeOpen = waitingService.isAvailableForWaiting(
+                    popupWithReservTime, today, java.time.LocalTime.of(14, 59, 59)
+            );
+            assertThat(beforeOpen).isFalse();
+
+            // 2) 15:00:00 정각 -> reservEnd가 "15:00"이어도 대기 등록 허용
+            boolean exactOpen = waitingService.isAvailableForWaiting(
+                    popupWithReservTime, today, java.time.LocalTime.of(15, 0, 0)
+            );
+            assertThat(exactOpen).isTrue();
+
+            // 3) 21:30:00 -> 저녁 시간대에도 정상 등록 허용
+            boolean eveningOpen = waitingService.isAvailableForWaiting(
+                    popupWithReservTime, today, java.time.LocalTime.of(21, 30, 0)
+            );
+            assertThat(eveningOpen).isTrue();
+        } finally {
+            popupStoreRepository.delete(popupWithReservTime);
+        }
+    }
 }
