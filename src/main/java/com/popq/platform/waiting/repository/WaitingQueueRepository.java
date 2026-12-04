@@ -18,13 +18,14 @@ public interface WaitingQueueRepository extends JpaRepository<WaitingQueue, Long
     @Query("SELECT CASE WHEN COUNT(w) > 0 THEN true ELSE false END " +
             "FROM WaitingQueue w " +
             "WHERE w.popupStore.popId = :popId " +
-            "  AND w.phone = :phone " +
+            "  AND (w.user.id = :memberId OR w.phone = :phone) " +
             "  AND w.waitingStatus IN :statuses")
     boolean existsActiveWaiting(
-            @Param("popId") Long popId, // 팝업 번호
-            @Param("phone") String phone, // 연락처
-            @Param("statuses") Collection<WaitingStatus> statuses // 상태값 ex) WAITING
-    ); // 3개 값중 하나라도 null이 발생할 경우 false 반환
+            @Param("popId") Long popId,
+            @Param("memberId") Long memberId,
+            @Param("phone") String phone,
+            @Param("statuses") Collection<WaitingStatus> statuses
+    );  // 4개 값중 하나라도 null이 발생할 경우 false 반환
     // true일 경우 '이미 접수된 대기표가 있습니다.' 예외처리
 
     // 당일 마지막 대기번호 조회
@@ -54,6 +55,12 @@ public interface WaitingQueueRepository extends JpaRepository<WaitingQueue, Long
             @Param("startOfDay") LocalDateTime startOfDay
     );
 
+    // 내 웨이팅 목록 조회
+    @Query("SELECT w FROM WaitingQueue w " +
+            "JOIN FETCH w.popupStore " +
+            "WHERE w.user.id = :memberId " +
+            "ORDER BY w.joinedAt DESC")
+    List<WaitingQueue> findMyWaitings(@Param("memberId") Long memberId);
 
     // 관리자용: 특정 팝업 대기자 리스트 조회 용도 / 대기자의 상태를 대기번호 기준 오름차순으로 보여줌
     // WAITING CALLED 상태의 고객만 뽑아 대기 번호 기준 오름차순으로 보여줄 예정

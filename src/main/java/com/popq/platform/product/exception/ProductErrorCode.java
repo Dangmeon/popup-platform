@@ -7,7 +7,7 @@ import org.springframework.http.HttpStatus;
 public enum ProductErrorCode {
 
     PRODUCT_NOT_FOUND(HttpStatus.NOT_FOUND, "상품 정보를 찾을 수 없습니다."),
-    PRODUCT_HAS_ORDERS(HttpStatus.CONFLICT, "주문 내역이 있는 상품은 삭제할 수 없습니다."),
+    PRODUCT_HAS_ORDERS(HttpStatus.CONFLICT, "주문 내역이 있거나 장바구니에 담긴 상품은 삭제할 수 없습니다."),
     STOCK_DECREASE_NOT_ALLOWED(HttpStatus.CONFLICT, "판매가 시작된 상품은 재고를 추가만 할 수 있습니다."),
     STOCK_SHORTAGE(HttpStatus.CONFLICT, "현재 재고보다 많이 차감할 수 없습니다."),
     SALE_START_LOCKED(HttpStatus.CONFLICT, "판매가 시작된 상품은 판매 시작일시를 변경할 수 없습니다."),

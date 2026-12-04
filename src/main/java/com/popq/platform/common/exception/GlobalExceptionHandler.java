@@ -1,5 +1,7 @@
 package com.popq.platform.common.exception;
 
+import com.popq.platform.exception.AuthException;
+import com.popq.platform.exception.CouponException;
 import com.popq.platform.image.exception.ImageErrorCode;
 import com.popq.platform.image.exception.ImageException;
 import com.popq.platform.payment.exception.PaymentException;
@@ -8,6 +10,7 @@ import com.popq.platform.qna.exception.QnaErrorCode;
 import com.popq.platform.qna.exception.QnaException;
 import com.popq.platform.order.exception.OrderException;
 import com.popq.platform.reservation.exception.ReservationException;
+import com.popq.platform.sales.exception.SalesException;
 import com.popq.platform.timeslot.exception.TimeSlotException;
 import com.popq.platform.waiting.exception.WaitingErrorCode;
 import com.popq.platform.waiting.exception.WaitingException;
@@ -56,15 +59,39 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
     }
 
-    // 예약 에러 처리
-    @ExceptionHandler(ReservationException.class)
-    public ResponseEntity<Map<String, String>> handleReservationException(ReservationException ex) {
+    // 인증 에러 처리
+    @ExceptionHandler(AuthException.class)
+    public ResponseEntity<Map<String, String>> handleAuthException(AuthException ex) {
         Map<String, String> error = new HashMap<>();
 
         error.put("code", ex.getErrorCode().name());
         error.put("message", ex.getErrorCode().getMessage());
 
         return ResponseEntity.status(ex.getErrorCode().getStatus()).body(error);
+
+    }
+
+    // 쿠폰 에러 처리
+    @ExceptionHandler(CouponException.class)
+    public ResponseEntity<Map<String, String>> handleCouponException(CouponException ex) {
+        Map<String, String> error = new HashMap<>();
+
+        error.put("code", ex.getErrorCode().name());
+        error.put("message", ex.getErrorCode().getMessage());
+
+        return ResponseEntity.status(ex.getErrorCode().getStatus()).body(error);
+
+    }
+
+    // 예약 에러 처리
+    @ExceptionHandler(ReservationException.class)
+        public ResponseEntity<Map<String, String>> handleReservationException(ReservationException ex) {
+            Map<String, String> error = new HashMap<>();
+
+            error.put("code", ex.getErrorCode().name());
+            error.put("message", ex.getErrorCode().getMessage());
+
+            return ResponseEntity.status(ex.getErrorCode().getStatus()).body(error);
 
     }
 
@@ -182,5 +209,15 @@ public class GlobalExceptionHandler {
         );
 
         return ResponseEntity.status(errorCode.getStatus()).body(response);
+    }
+    // 매출 관련 예외
+    @ExceptionHandler(SalesException.class)
+    public ResponseEntity<Map<String, String>> handleOrderException(SalesException ex) {
+        Map<String, String> error = new HashMap<>();
+
+        error.put("code", ex.getErrorCode().name());
+        error.put("message", ex.getMessage());
+
+        return ResponseEntity.status(ex.getErrorCode().getStatus()).body(error);
     }
 }

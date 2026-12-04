@@ -6,7 +6,7 @@ import com.popq.platform.auth.dto.SignupRequest;
 import com.popq.platform.auth.entity.Role;
 import com.popq.platform.auth.entity.User;
 import com.popq.platform.auth.repository.UserRepository;
-import com.popq.platform.common.dto.PasswordFindRequest;
+import com.popq.platform.auth.dto.PasswordFindRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -43,17 +43,12 @@ public class AuthService {
 
         String encodedPassword = passwordEncoder.encode(requestDto.getPassword());
 
-        Role userRole = Role.USER;
-        if (requestDto.getRole() != null && "MANAGER".equalsIgnoreCase(requestDto.getRole().trim())) {
-            userRole = Role.MANAGER;
-        }
-
         User user = User.builder()
                 .username(requestDto.getUsername())
                 .password(encodedPassword)
                 .name(requestDto.getName())
                 .phone(requestDto.getPhone())
-                .role(userRole)
+                .role(Role.USER)
                 .build();
 
         userRepository.save(user);
