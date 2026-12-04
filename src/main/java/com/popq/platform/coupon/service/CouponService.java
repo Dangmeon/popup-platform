@@ -46,6 +46,10 @@ public class CouponService {
         Coupon coupon = couponRepository.findByIdForUpdate(couponId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 쿠폰입니다."));
 
+        if (coupon.isExpired()) {
+            throw new IllegalArgumentException("만료된 쿠폰입니다.");
+        }
+
         // 중복 발급 방어
         if (userCouponRepository.existsByUserAndCoupon(user, coupon)) {
             throw new IllegalArgumentException("이미 발급받은 쿠폰입니다.");
@@ -61,6 +65,34 @@ public class CouponService {
                 .build();
 
         userCouponRepository.save(userCoupon);
+    }
+
+    // 관리자 전체 회원 쿠폰 일괄 지급
+    @Transactional
+    public int issueCouponToAllUsers(Long couponId) {
+        Coupon coupon = couponRepository.findByIdForUpdate(couponId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 쿠폰입니다."));
+
+        if (coupon.isExpired()) {
+            throw new IllegalArgumentException("만료된 쿠폰입니다.");
+        }
+
+        List<User> users = userRepository.findAll();
+        int issuedCount = 0;
+
+        for (User user : users) {
+            if (userCouponRepository.existsByUserAndCoupon(user, coupon)) {
+                continue;
+            }
+            coupon.decreaseStock();
+            userCouponRepository.save(UserCoupon.builder()
+                    .user(user)
+                    .coupon(coupon)
+                    .build());
+            issuedCount++;
+        }
+
+        return issuedCount;
     }
 
     // 내 쿠폰 목록 조회 (마이페이지)

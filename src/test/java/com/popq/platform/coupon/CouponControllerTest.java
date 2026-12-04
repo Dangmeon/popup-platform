@@ -20,8 +20,8 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.never;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.never;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -92,6 +92,34 @@ class CouponControllerTest {
                 .andExpect(status().isForbidden());
 
         then(couponService).should(never()).createCoupon(any());
+    }
+
+    @Test
+    @DisplayName("관리자 전체 회원 쿠폰 일괄 지급 요청 시 200 OK와 발급 인원 메시지를 반환한다")
+    void issueCouponToAllUsers_success() throws Exception {
+        String token = "admin.jwt.token";
+        mockValidToken(token, "admin@gmail.com", "ADMIN");
+        given(couponService.issueCouponToAllUsers(10L)).willReturn(3);
+
+        mockMvc.perform(post("/api/admin/coupons/10/issue-all")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(content().string("3명에게 쿠폰이 발급되었습니다."));
+
+        then(couponService).should().issueCouponToAllUsers(10L);
+    }
+
+    @Test
+    @DisplayName("MANAGER가 전체 회원 쿠폰 일괄 지급을 요청하면 403을 반환한다")
+    void issueCouponToAllUsers_fail_manager() throws Exception {
+        String token = "manager.jwt.token";
+        mockValidToken(token, "manager@gmail.com", "MANAGER");
+
+        mockMvc.perform(post("/api/admin/coupons/10/issue-all")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
+
+        then(couponService).should(never()).issueCouponToAllUsers(any());
     }
 
     @Test
