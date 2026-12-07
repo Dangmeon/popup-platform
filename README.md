@@ -66,12 +66,12 @@ POPQ는 팝업스토어 이용 과정에서 발생하는 여러 단절 지점을
 
 <!-- 이름, GitHub 링크, 프로필 이미지와 실제 담당 역할을 추가하세요. 아래는 배치 예시입니다. -->
 
-| 구분 | Backend | Backend | Backend | Backend | Frontend | Frontend |
+| 구분 | Backend | Backend | Backend | Backend | Full | Frontend |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | 프로필 | <img width="200" height="200" alt="강아지" src="https://github.com/user-attachments/assets/b16cbe63-92c5-4511-8988-5e05d6821798" /> | <img width="200" height="200" alt="물범" src="https://github.com/user-attachments/assets/bc9d6a50-1064-43ae-a75f-4df53a2d5bd6" /> | <img width="200" height="200" alt="고양이" src="https://github.com/user-attachments/assets/f1124aa9-b7bf-453f-b89e-7544078e8b47" /> | <img width="200" height="200" alt="해달" src="https://github.com/user-attachments/assets/4b7f37aa-44df-492b-97ac-d2bbb789e866" /> | <img width="200" height="200" alt="레서판다" src="https://github.com/user-attachments/assets/0b44faa8-81a3-4edc-8040-5d52fa9ed2ca" /> | <img width="200" height="200" alt="원숭이" src="https://github.com/user-attachments/assets/0682a914-ef08-4df0-af18-f79d433a3659" /> |
 | 이름 | 정세호(팀장) | 이다연 | 정두현 | 안성현 | 김태후 | 이윤혁 |
 | GitHub | [GitHub](https://github.com/Jeongseho2217) | [GitHub](https://github.com/Dangmeon) | [GitHub](https://github.com/Jdh104810) | [GitHub](https://github.com/malbono200) | [GitHub](https://github.com/taehoo03) | [GitHub](https://github.com/lyhhhh222) |
-| 담당 역할 | 현장 대기열<br>AI 매출 예측<br>고객센터 Q&A<br>찜<br>실시간 알림 | 예약<br>주문<br>결제<br>재고 관리<br>매출 집계 | 회원가입·로그인<br>회원 관리<br>비밀번호 재설정<br>쿠폰 | 팝업 관리<br>회차 관리<br>굿즈 관리<br>이미지 관리<br>관리자 대시보드 | 메인페이지<br>팝업 상세<br>예약·웨이팅<br>마이페이지<br>관리자·매출 화면 | 굿즈·팝업 목록<br>검색·필터<br>장바구니<br>주문·결제 화면<br>할인·배송지 |
+| 담당 역할 | 현장 대기열<br>AI 매출 예측<br>고객센터 Q&A<br>찜<br>실시간 알림 | 예약<br>주문<br>결제<br>재고 관리<br>매출 집계 | 회원가입·로그인<br>회원 관리<br>비밀번호 재설정<br>쿠폰 | 팝업 관리<br>회차 관리<br>굿즈 관리<br>이미지 관리<br>관리자 대시보드 | 메인페이지<br>팝업 상세<br>예약·웨이팅<br>마이페이지<br>관리자·매출 화면<br>장바구니 | 굿즈·팝업 목록<br>검색·필터<br>장바구니<br>주문·결제 화면<br>할인·배송지 |
 
 <br>
 
@@ -115,7 +115,7 @@ POPQ는 팝업스토어 이용 과정에서 발생하는 여러 단절 지점을
 
 | 메인 화면 | 팝업 목록 및 상세 |
 | :---: | :---: |
-| 화면 이미지 추가 예정 | 화면 이미지 추가 예정 |
+| <img src="./docs/images/main.gif" width="450" alt="메인 화면" /> | <img width="800" height="407" alt="popup-detail" src="https://github.com/user-attachments/assets/8969e07b-7f45-40a3-9b47-60b5484e49d9" /> |
 | 팝업 및 굿즈 탐색 | 팝업 정보 및 회차 확인 |
 | **예약 및 예약 완료** | **웨이팅 및 입장 안내** |
 | 화면 이미지 추가 예정 | 화면 이미지 추가 예정 |
