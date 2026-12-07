@@ -41,4 +41,12 @@ public class UserCoupon {
         }
         this.isUsed = true;
     }
+
+    // 쿠폰 사용 취소 (주문 취소/환불 시 복구)
+    public void cancelUse() {
+        if (!this.isUsed) {
+            throw new IllegalArgumentException("사용하지 않은 쿠폰입니다.");
+        }
+        this.isUsed = false;
+    }
 }
