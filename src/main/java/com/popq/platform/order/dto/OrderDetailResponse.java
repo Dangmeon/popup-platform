@@ -1,5 +1,6 @@
 package com.popq.platform.order.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.popq.platform.order.entity.Order;
 import com.popq.platform.order.entity.OrderStatus;
 
@@ -13,7 +14,10 @@ public record OrderDetailResponse(
         LocalDateTime orderedAt,
         LocalDateTime paymentAt,
         LocalDateTime expiresAt,
-        List<OrderItemResponse> items
+        List<OrderItemResponse> items,
+
+        @JsonInclude(JsonInclude.Include.ALWAYS) // 전역 Jackson 설정에서 null 필드를 제외하고 있더라도 coupon: null을 반환하도록 명시
+        OrderCouponResponse coupon
 ) {
 
     public static OrderDetailResponse from(Order order) {
@@ -28,7 +32,8 @@ public record OrderDetailResponse(
                 order.getOrderedAt(),
                 order.getPaymentAt(),
                 order.getExpiresAt(),
-                items
+                items,
+                OrderCouponResponse.from(order)
         );
     }
 }

@@ -1,5 +1,6 @@
 package com.popq.platform.order.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.popq.platform.order.entity.Order;
 import com.popq.platform.order.entity.OrderStatus;
 
@@ -26,7 +27,10 @@ public record AdminOrderDetailResponse(
         String deliveryAddressDetail,
         String deliveryMemo,
 
-        List<AdminOrderItemResponse> items
+        List<AdminOrderItemResponse> items,
+
+        @JsonInclude(JsonInclude.Include.ALWAYS)
+        OrderCouponResponse coupon
 ) {
 
     public static AdminOrderDetailResponse from(Order order) {
@@ -50,7 +54,8 @@ public record AdminOrderDetailResponse(
                 order.getDeliveryAddress(),
                 order.getDeliveryAddressDetail(),
                 order.getDeliveryMemo(),
-                items
+                items,
+                OrderCouponResponse.from(order)
         );
     }
 }
