@@ -70,7 +70,11 @@ jobs:
 
       # 4. 전체 테스트 실행
       - name: Run All Tests
-        run: ./mvnw -B test
+        env:
+          TZ: Asia/Seoul
+        run: |
+          date
+          ./mvnw -B test
 
       # 5. Maven 빌드
       - name: Build with Maven

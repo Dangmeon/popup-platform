@@ -4,7 +4,6 @@ import com.popq.platform.auth.entity.User;
 import com.popq.platform.auth.repository.UserRepository;
 import com.popq.platform.coupon.dto.AdminCouponResponse;
 import com.popq.platform.coupon.dto.CouponCreateRequest;
-import com.popq.platform.coupon.dto.AdminCouponResponse;
 import com.popq.platform.coupon.dto.UserCouponResponse;
 import com.popq.platform.coupon.entity.Coupon;
 import com.popq.platform.coupon.entity.UserCoupon;
@@ -28,8 +27,10 @@ public class CouponService {
     // 관리자 쿠폰 생성
     @Transactional
     public Long createCoupon(CouponCreateRequest requestDto) {
+        validateCouponCreateRequest(requestDto);
+
         Coupon coupon = Coupon.builder()
-                .name(requestDto.getName())
+                .name(requestDto.getName().trim())
                 .discountAmount(requestDto.getDiscountAmount())
                 .stock(requestDto.getStock())
                 .expiredAt(requestDto.getExpiredAt())
@@ -42,6 +43,14 @@ public class CouponService {
     @Transactional(readOnly = true)
     public List<AdminCouponResponse> getAllCoupons() {
         return couponRepository.findAll().stream()
+                .map(AdminCouponResponse::from)
+                .toList();
+    }
+
+    // 사용자 발급 가능 쿠폰 목록 조회
+    @Transactional(readOnly = true)
+    public List<AdminCouponResponse> getAvailableCoupons() {
+        return couponRepository.findAvailableCoupons(LocalDateTime.now()).stream()
                 .map(AdminCouponResponse::from)
                 .toList();
     }
@@ -132,6 +141,19 @@ public class CouponService {
         userCoupon.markAsUsed();
     }
 
+    // 주문 취소 시 쿠폰 사용 복구
+    @Transactional
+    public void cancelUseCoupon(String username, Long userCouponId) {
+        UserCoupon userCoupon = userCouponRepository.findById(userCouponId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 발급 쿠폰입니다."));
+
+        if (!userCoupon.getUser().getUsername().equals(username)) {
+            throw new IllegalArgumentException("본인 소유의 쿠폰이 아닙니다.");
+        }
+
+        userCoupon.cancelUse();
+    }
+
     // 공통 검증 로직
     private UserCoupon validateAndGetUserCoupon(String username, Long userCouponId) {
         UserCoupon userCoupon = userCouponRepository.findById(userCouponId)
@@ -151,6 +173,21 @@ public class CouponService {
         }
 
         return userCoupon;
+    }
+
+    private void validateCouponCreateRequest(CouponCreateRequest requestDto) {
+        if (requestDto.getName() == null || requestDto.getName().isBlank()) {
+            throw new IllegalArgumentException("쿠폰 이름은 필수 입력 값입니다.");
+        }
+        if (requestDto.getDiscountAmount() <= 0) {
+            throw new IllegalArgumentException("할인 금액은 0보다 커야 합니다.");
+        }
+        if (requestDto.getStock() <= 0) {
+            throw new IllegalArgumentException("발급 가능 수량은 0보다 커야 합니다.");
+        }
+        if (requestDto.getExpiredAt() != null && !requestDto.getExpiredAt().isAfter(LocalDateTime.now())) {
+            throw new IllegalArgumentException("만료 일시는 현재 시각 이후여야 합니다.");
+        }
     }
 
     @Transactional(readOnly = true)

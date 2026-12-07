@@ -82,4 +82,12 @@ public class User {
         ACTIVE,   // 정상 활동 회원
         WITHDRAWN // 탈퇴 유예 중인 회원
     }
+
+    // 개인정보 마스킹
+    public void anonymizePersonalInfo(String maskedUsername, String maskedName, String maskedPhone, String encodedDummyPassword) {
+        this.username = maskedUsername;
+        this.name = maskedName;
+        this.phone = maskedPhone;
+        this.password = encodedDummyPassword;
+    }
 }

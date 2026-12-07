@@ -4,6 +4,7 @@ import com.popq.platform.auth.entity.User;
 import com.popq.platform.auth.repository.UserRepository;
 import com.popq.platform.cart.service.CartService;
 import com.popq.platform.common.redis.RedisExpirationKeyService;
+import com.popq.platform.coupon.entity.Coupon;
 import com.popq.platform.coupon.entity.UserCoupon;
 import com.popq.platform.coupon.service.CouponService;
 import com.popq.platform.exception.AuthErrorCode;
@@ -354,6 +355,40 @@ class OrderServiceTest {
                 redisExpirationKeyService,
                 paymentService
         );
+    }
+
+    private Order createOrderWithCoupon() {
+
+        User user = createUser();
+
+        Coupon coupon = Coupon.builder()
+                .name("신규 회원 쿠폰")
+                .discountAmount(3000)
+                .stock(100)
+                .expiredAt(LocalDateTime.now().plusDays(7))
+                .build();
+
+        UserCoupon userCoupon = UserCoupon.builder()
+                .user(user)
+                .coupon(coupon)
+                .build();
+
+        Order order = createOrder(
+                user,
+                27000,
+                OrderStatus.PAID
+        );
+
+        ReflectionTestUtils.setField(
+                order,
+                "userCoupon",
+                userCoupon
+        );
+
+        // 할인 전 상품 금액 30,000원
+        addOrderItem(order, PRD_ID, 3, UNIT_PRICE);
+
+        return order;
     }
 
     @Test
@@ -875,7 +910,7 @@ class OrderServiceTest {
     }
 
     @Test
-    @DisplayName("본인의 주문 상세 정보를 정상적으로 조회한다")
+    @DisplayName("본인의 쿠폰 미사용 주문 상세 정보를 정상적으로 조회한다")
     void getOrderDetail_success() {
 
         User user = createUser();
@@ -886,9 +921,11 @@ class OrderServiceTest {
                 OrderStatus.PAID
         );
 
-        when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
+        when(orderRepository.findById(ORDER_ID))
+                .thenReturn(Optional.of(order));
 
-        OrderDetailResponse response = orderService.getOrderDetail(USERNAME, ORDER_ID);
+        OrderDetailResponse response =
+                orderService.getOrderDetail(USERNAME, ORDER_ID);
 
         assertEquals(ORDER_ID, response.orderId());
         assertEquals(order.getTotalPrice(), response.totalPrice());
@@ -899,6 +936,73 @@ class OrderServiceTest {
 
         assertNotNull(response.items());
         assertTrue(response.items().isEmpty());
+
+        // 쿠폰 미사용 검증
+        assertNull(response.coupon());
+
+        verify(orderRepository).findById(ORDER_ID);
+    }
+
+    @Test
+    @DisplayName("쿠폰을 사용한 주문 상세 조회 시 쿠폰 이름과 실제 할인 금액을 반환한다")
+    void getOrderDetail_withCoupon() {
+
+        Order order = createOrderWithCoupon();
+
+        when(orderRepository.findById(ORDER_ID))
+                .thenReturn(Optional.of(order));
+
+        OrderDetailResponse response =
+                orderService.getOrderDetail(USERNAME, ORDER_ID);
+
+        assertEquals(ORDER_ID, response.orderId());
+        assertEquals(27000, response.totalPrice());
+
+        assertNotNull(response.coupon());
+        assertEquals("신규 회원 쿠폰", response.coupon().name());
+        assertEquals(3000, response.coupon().discountAmount());
+
+        verify(orderRepository).findById(ORDER_ID);
+    }
+
+    @Test
+    @DisplayName("관리자 주문 상세 조회 시 적용된 쿠폰 정보를 반환한다")
+    void getAdminOrderDetail_withCoupon() {
+
+        Order order = createOrderWithCoupon();
+
+        when(orderRepository.findById(ORDER_ID))
+                .thenReturn(Optional.of(order));
+
+        AdminOrderDetailResponse response =
+                orderService.getAdminOrderDetail(ORDER_ID);
+
+        assertNotNull(response.coupon());
+        assertEquals("신규 회원 쿠폰", response.coupon().name());
+        assertEquals(3000, response.coupon().discountAmount());
+
+        verify(orderRepository).findById(ORDER_ID);
+    }
+
+    @Test
+    @DisplayName("관리자 주문 상세 조회 시 쿠폰 미사용 주문은 null을 반환한다")
+    void getAdminOrderDetail_withoutCoupon() {
+
+        User user = createUser();
+
+        Order order = createOrder(
+                user,
+                20000,
+                OrderStatus.PAID
+        );
+
+        when(orderRepository.findById(ORDER_ID))
+                .thenReturn(Optional.of(order));
+
+        AdminOrderDetailResponse response =
+                orderService.getAdminOrderDetail(ORDER_ID);
+
+        assertNull(response.coupon());
 
         verify(orderRepository).findById(ORDER_ID);
     }

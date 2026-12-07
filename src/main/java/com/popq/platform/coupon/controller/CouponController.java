@@ -1,5 +1,6 @@
 package com.popq.platform.coupon.controller;
 
+import com.popq.platform.coupon.dto.AdminCouponResponse;
 import com.popq.platform.coupon.dto.UserCouponResponse;
 import com.popq.platform.coupon.service.CouponService;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +16,12 @@ import java.util.List;
 public class CouponController {
 
     private final CouponService couponService;
+
+    // 발급 가능 쿠폰 목록 조회 API
+    @GetMapping
+    public ResponseEntity<List<AdminCouponResponse>> getAvailableCoupons() {
+        return ResponseEntity.ok(couponService.getAvailableCoupons());
+    }
 
     // 사용자 쿠폰 발급 API
     @PostMapping("/{couponId}")

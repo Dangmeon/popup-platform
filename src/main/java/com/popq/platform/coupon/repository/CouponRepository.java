@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface CouponRepository extends JpaRepository<Coupon, Long> {
@@ -16,4 +18,8 @@ public interface CouponRepository extends JpaRepository<Coupon, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM Coupon c WHERE c.id = :couponId")
     Optional<Coupon> findByIdForUpdate(@Param("couponId") Long couponId);
+
+    // 발급 가능 쿠폰 목록 조회 (재고 > 0 이고 만료일시가 없거나 현재 시각 이후)
+    @Query("SELECT c FROM Coupon c WHERE c.stock > 0 AND (c.expiredAt IS NULL OR c.expiredAt > :now) ORDER BY c.id DESC")
+    List<Coupon> findAvailableCoupons(@Param("now") LocalDateTime now);
 }
