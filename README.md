@@ -25,9 +25,9 @@ POPQ는 이러한 불편을 줄이기 위해 팝업스토어 정보 조회, 사�
 | 개발 기간 | 2026.10.22 ~ 2026.12.10 |
 | 개발 인원 | 6명 (Frontend 2명 · Backend 4명) |
 | 배포 환경 | AWS (배포 정보 추후 추가) |
-| 서비스 URL | 추후 추가 |
-| Frontend Repository | 추후 추가 |
-| Backend Repository | 추후 추가 |
+| 서비스 URL | [POPQ 서버](http://56.155.59.237/) |
+| Frontend Repository | [프론트 깃허브 주소](https://github.com/Dangmeon/popup-platform-frontend.git) |
+| Backend Repository | [백엔드 깃허브 주소](https://github.com/Dangmeon/popup-platform.git) |
 
 <br>
 
@@ -115,28 +115,27 @@ POPQ는 팝업스토어 이용 과정에서 발생하는 여러 단절 지점을
 
 | 메인 화면 | 팝업 목록 및 상세 |
 | :---: | :---: |
-| <img width="450" alt="메인 화면" src="https://github.com/user-attachments/assets/bd6f6e5f-06a7-483c-a1d1-177e9d2b9b45" /> | <img width="450" alt="popup-detail" src="https://github.com/user-attachments/assets/8969e07b-7f45-40a3-9b47-60b5484e49d9" /> |
+| <img width="400" alt="메인 화면" src="https://github.com/user-attachments/assets/bd6f6e5f-06a7-483c-a1d1-177e9d2b9b45" /> | <img width="400" alt="popup-detail" src="https://github.com/user-attachments/assets/8969e07b-7f45-40a3-9b47-60b5484e49d9" /> |
 | 팝업 및 굿즈 탐색 | 팝업 정보 및 회차 확인 |
 | **예약 및 예약 완료** | **웨이팅 및 입장 안내** |
-| <img width="450" alt="reservation" src="https://github.com/user-attachments/assets/7de6ac2b-094c-4be3-88ab-0111d17fbade" /> | <img width="450" alt="wating" src="https://github.com/user-attachments/assets/b8bc3882-d20b-4421-a039-3b831aef72da" /> |
+| <img width="400" alt="reservation" src="https://github.com/user-attachments/assets/7de6ac2b-094c-4be3-88ab-0111d17fbade" /> | <img width="400" alt="wating" src="https://github.com/user-attachments/assets/b8bc3882-d20b-4421-a039-3b831aef72da" /> |
 | 방문 날짜·시간·인원 선택 | 현장 대기 상태 확인 |
 | **굿즈 및 장바구니** | **주문 및 결제** |
-| 화면 이미지 추가 예정 | 화면 이미지 추가 예정 |
+| <img width="400" alt="goods" src="https://github.com/user-attachments/assets/eaa0334e-53a6-4ea8-b447-967102716859" /> | <img width="400" alt="payment" src="https://github.com/user-attachments/assets/7b17fc8f-79b8-4336-b599-0c05fea902bf" /> |
 | 상품 조회 및 장바구니 | 배송 정보 및 결제 |
 | **마이페이지** | **로그인 및 회원가입** |
-| 화면 이미지 추가 예정 | <img width="450" alt="login" src="https://github.com/user-attachments/assets/2ae38cbc-42d8-4ab6-8398-edd2f6d27450" /> |
+| <img width="400" alt="my-page" src="https://github.com/user-attachments/assets/aec4fdbe-962d-46b1-84e3-2ac8742b40eb" /> | <img width="400" alt="login" src="https://github.com/user-attachments/assets/2ae38cbc-42d8-4ab6-8398-edd2f6d27450" /> |
 | 예약·주문·관심 팝업 조회 | 회원 인증 및 계정 관리 |
 
 ### 관리자 화면
 
 | 관리자 대시보드 | 팝업 및 회차 관리 |
 | :---: | :---: |
-| 화면 이미지 추가 예정 | <img width="450" alt="popup-mana" src="https://github.com/user-attachments/assets/7af3f5ba-36a6-4bd3-ac5e-9f978de2c658" /> |
+| 화면 이미지 추가 예정 | <img width="400" alt="popup-mana" src="https://github.com/user-attachments/assets/7af3f5ba-36a6-4bd3-ac5e-9f978de2c658" /> |
 | **예약 및 웨이팅 관리** | **상품 및 주문 관리** |
-| <img width="450" alt="reservation-mana" src="https://github.com/user-attachments/assets/c8c7c698-2d0d-47d2-a89b-1ae63b0d9d7f" /> | 화면 이미지 추가 예정 |
+| <img width="400" alt="reservation-mana" src="https://github.com/user-attachments/assets/c8c7c698-2d0d-47d2-a89b-1ae63b0d9d7f" /> | 화면 이미지 추가 예정 |
 | **매출 통계 및 예측** | **회원 및 문의 관리** |
-| 화면 이미지 추가 예정 | <img width="450" alt="user-mana" src="https://github.com/user-attachments/assets/8ac6f452-26b0-4e7f-b7cb-41cc4055a1d1" />
- |
+| 화면 이미지 추가 예정 | <img width="400" alt="user-mana" src="https://github.com/user-attachments/assets/8ac6f452-26b0-4e7f-b7cb-41cc4055a1d1" /> |
 
 <br>
 
