@@ -4,8 +4,20 @@
 
 팝업스토어 예약 · 현장 웨이팅 · 입장 관리 · 굿즈 주문/결제 통합 플랫폼
 
-[프로젝트 소개](#프로젝트-소개) · [주요 기능](#주요-기능) · [화면 소개](#화면-소개) · [기술 스택](#기술-스택) · [성능 테스트](#성능-테스트) · [CI/CD](#cicd) · [실행 방법](#실행-방법)
+[프로젝트 소개](#프로젝트-소개) ·
+[핵심 과제](#핵심-과제) ·
+[핵심 기술 구현](#핵심-기술-구현) ·
+[팀원 역할](#팀원-역할) ·
+[주요 기능](#주요-기능) ·
+[화면 소개](#화면-소개)
 
+[기술 스택](#기술-스택) ·
+[시스템 아키텍처](#시스템-아키텍처) ·
+[ERD](#erd) ·
+[API 명세서](#api-명세서) ·
+[성능 테스트](#성능-테스트) ·
+[CI/CD](#cicd-및-배포) ·
+[실행 방법](#실행-방법)
 </div>
 
 ## 프로젝트 소개
@@ -23,8 +35,8 @@ POPQ는 이러한 불편을 줄이기 위해 팝업스토어 정보 조회, 사�
 | :--- | :--- |
 | 프로젝트명 | POPQ |
 | 개발 기간 | 2026.10.22 ~ 2026.12.10 |
-| 개발 인원 | 6명 (Frontend 2명 · Backend 4명) |
-| 배포 환경 | AWS (배포 정보 추후 추가) |
+| 개발 인원 | 6명 (Backend 4명 · Full Stack 1명 · Frontend 1명) |
+| 배포 환경 | AWS EC2 · Nginx · Spring Boot · Docker(Oracle·Redis) |
 | 서비스 URL | [POPQ 서버](http://56.155.59.237/) |
 | Frontend Repository | [프론트 깃허브 주소](https://github.com/Dangmeon/popup-platform-frontend.git) |
 | Backend Repository | [백엔드 깃허브 주소](https://github.com/Dangmeon/popup-platform.git) |
@@ -43,30 +55,79 @@ POPQ는 팝업스토어 이용 과정에서 발생하는 여러 단절 지점을
 | **04. 주문 · 결제 · 재고 정합성**<br>미결제 주문, 결제 실패 및 취소에 따른 상태 불일치 | 조건부 재고 차감, 주문 10분 만료, Toss Payments 승인·취소 및 결제 복구 처리 |
 | **05. 운영 주체별 관리 범위**<br>사용자와 운영자, 전체 관리자의 권한 차이 | Spring Security 및 JWT 기반 인증, USER · MANAGER · ADMIN 역할 구분과 담당 팝업 접근 검증 |
 
-
 <br>
+
+## 핵심 기술 구현
 
 <details>
-<summary><b>구현 포인트 한눈에 보기</b></summary>
+<summary><b>01. 예약 동시성 제어</b></summary>
 <br>
 
-- **Popup** — 팝업 탐색, 상세 조회, 운영 상태 관리
-- **Reservation** — 비관적 락 기반 동시성 제어, Redis TTL 10분 예약 관리
-- **Waiting** — 현장 웨이팅 및 입장 상태 관리
-- **Commerce** — 팝업 종료 후 온라인 굿즈 판매
-- **Order** — Redis TTL 10분 미결제 주문 관리, 재고 및 주문 상태 관리
-- **Payment** — Toss Payments 승인/취소 및 주문·결제 상태 연계
-- **Admin** — 역할별 팝업 운영, 주문 및 매출 관리
+![Pessimistic Lock](https://img.shields.io/badge/Pessimistic%20Lock-475569?style=flat-square)
+![Redis TTL](https://img.shields.io/badge/Redis%20TTL-DC382D?style=flat-square&logo=redis&logoColor=white)
+![Scheduler](https://img.shields.io/badge/Scheduler-6DB33F?style=flat-square)
+
+- 비관적 락(`SELECT FOR UPDATE`)을 적용하여 동일 회차의 동시 예약 요청을 순차적으로 처리하고 정원 초과를 방지합니다.
+- Redis TTL을 활용해 미확정 예약을 10분 후 자동 만료시키고, 보조 스케줄러로 만료 이벤트 누락에 대비합니다.
+
+</details>
+
+<details>
+<summary><b>02. 주문 및 재고 정합성</b></summary>
+<br>
+
+![Conditional UPDATE](https://img.shields.io/badge/Conditional%20UPDATE-F80000?style=flat-square)
+![Transaction](https://img.shields.io/badge/Transaction-6DB33F?style=flat-square)
+![Pessimistic Lock](https://img.shields.io/badge/Pessimistic%20Lock-475569?style=flat-square)
+
+- 조건부 UPDATE를 통해 재고가 충분한 경우에만 차감하여 초과 판매를 방지합니다.
+- 회원 단위 비관적 락으로 구매 수량 제한을 보장하고, 주문 만료 및 취소 시 차감된 재고를 복구합니다.
+
+</details>
+
+<details>
+<summary><b>03. 결제 멱등성 및 장애 복구</b></summary>
+<br>
+
+![Idempotency Key](https://img.shields.io/badge/Idempotency--Key-0064FF?style=flat-square)
+![REQUIRES_NEW](https://img.shields.io/badge/REQUIRES__NEW-6DB33F?style=flat-square)
+![UNIQUE Constraint](https://img.shields.io/badge/UNIQUE%20Constraint-F80000?style=flat-square)
+
+- 주문 비관적 락과 멱등성 키를 활용하여 중복 결제 승인을 방지합니다.
+- 결제 작업 이력을 별도 트랜잭션으로 저장하고, 장애 발생 시 복구 스케줄러가 Toss Payments의 실제 결제 상태를 조회하여 내부 데이터와의 정합성을 유지합니다.
+
+</details>
+
+<details>
+<summary><b>04. 실시간 웨이팅 및 입장 관리</b></summary>
+<br>
+
+![WebSocket](https://img.shields.io/badge/WebSocket-010101?style=flat-square)
+![STOMP](https://img.shields.io/badge/STOMP-64748B?style=flat-square)
+![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white)
+
+- 현장 대기열과 입장 상태를 관리하고, WebSocket과 STOMP를 활용하여 사용자에게 실시간 상태 변경 정보를 전달합니다.
+- 사용자가 반복적으로 새로고침하지 않아도 대기 및 입장 상태를 확인할 수 있도록 구성했습니다.
+
+</details>
+
+<details>
+<summary><b>05. 역할 기반 접근 제어</b></summary>
+<br>
+
+![Spring Security](https://img.shields.io/badge/Spring%20Security-6DB33F?style=flat-square&logo=springsecurity&logoColor=white)
+![JWT](https://img.shields.io/badge/JWT-000000?style=flat-square&logo=jsonwebtokens&logoColor=white)
+![RBAC](https://img.shields.io/badge/RBAC-475569?style=flat-square)
+
+- USER, MANAGER, ADMIN 역할에 따라 API 접근 권한을 분리합니다.
+- 매니저는 자신이 담당하는 팝업만 관리할 수 있도록 리소스 단위의 추가 접근 검증을 적용했습니다.
 
 </details>
 
 <br>
 
 ## 팀원 역할
-
-<!-- 이름, GitHub 링크, 프로필 이미지와 실제 담당 역할을 추가하세요. 아래는 배치 예시입니다. -->
-
-| 구분 | Backend | Backend | Backend | Backend | Full | Frontend |
+| 구분 | Backend | Backend | Backend | Backend | Full Stack | Frontend |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | 프로필 | <img width="200" height="200" alt="강아지" src="https://github.com/user-attachments/assets/b16cbe63-92c5-4511-8988-5e05d6821798" /> | <img width="200" height="200" alt="물범" src="https://github.com/user-attachments/assets/bc9d6a50-1064-43ae-a75f-4df53a2d5bd6" /> | <img width="200" height="200" alt="고양이" src="https://github.com/user-attachments/assets/f1124aa9-b7bf-453f-b89e-7544078e8b47" /> | <img width="200" height="200" alt="해달" src="https://github.com/user-attachments/assets/4b7f37aa-44df-492b-97ac-d2bbb789e866" /> | <img width="200" height="200" alt="레서판다" src="https://github.com/user-attachments/assets/0b44faa8-81a3-4edc-8040-5d52fa9ed2ca" /> | <img width="200" height="200" alt="원숭이" src="https://github.com/user-attachments/assets/0682a914-ef08-4df0-af18-f79d433a3659" /> |
 | 이름 | 정세호(팀장) | 이다연 | 정두현 | 안성현 | 김태후 | 이윤혁 |
@@ -107,35 +168,33 @@ POPQ는 팝업스토어 이용 과정에서 발생하는 여러 단절 지점을
 
 ## 화면 소개
 
-<!-- 화면 캡처를 docs/images/에 저장한 뒤 아래 예시 경로를 사용하세요.
-<img src="docs/images/home.png" width="100%" alt="메인 화면">
--->
-
 ### 사용자 화면
 
 | 메인 화면 | 팝업 목록 및 상세 |
 | :---: | :---: |
 | <img width="400" alt="메인 화면" src="https://github.com/user-attachments/assets/bd6f6e5f-06a7-483c-a1d1-177e9d2b9b45" /> | <img width="400" alt="popup-detail" src="https://github.com/user-attachments/assets/8969e07b-7f45-40a3-9b47-60b5484e49d9" /> |
-| 팝업 및 굿즈 탐색 | 팝업 정보 및 회차 확인 |
 | **예약 및 예약 완료** | **웨이팅 및 입장 안내** |
 | <img width="400" alt="reservation" src="https://github.com/user-attachments/assets/7de6ac2b-094c-4be3-88ab-0111d17fbade" /> | <img width="400" alt="wating" src="https://github.com/user-attachments/assets/b8bc3882-d20b-4421-a039-3b831aef72da" /> |
-| 방문 날짜·시간·인원 선택 | 현장 대기 상태 확인 |
 | **굿즈 및 장바구니** | **주문 및 결제** |
 | <img width="400" alt="goods" src="https://github.com/user-attachments/assets/eaa0334e-53a6-4ea8-b447-967102716859" /> | <img width="400" alt="payment" src="https://github.com/user-attachments/assets/7b17fc8f-79b8-4336-b599-0c05fea902bf" /> |
-| 상품 조회 및 장바구니 | 배송 정보 및 결제 |
 | **마이페이지** | **로그인 및 회원가입** |
 | <img width="400" alt="my-page" src="https://github.com/user-attachments/assets/aec4fdbe-962d-46b1-84e3-2ac8742b40eb" /> | <img width="400" alt="login" src="https://github.com/user-attachments/assets/2ae38cbc-42d8-4ab6-8398-edd2f6d27450" /> |
-| 예약·주문·관심 팝업 조회 | 회원 인증 및 계정 관리 |
 
 ### 관리자 화면
 
 | 관리자 대시보드 | 팝업 및 회차 관리 |
 | :---: | :---: |
-| 화면 이미지 추가 예정 | <img width="400" alt="popup-mana" src="https://github.com/user-attachments/assets/7af3f5ba-36a6-4bd3-ac5e-9f978de2c658" /> |
+| 화면 이미지 추가 예정 | <img width="400" alt="popup-mana" src="https://github.com/user-attachments/assets/efbb6493-03a2-4432-ba38-dec9b75a0bc4" /> |
 | **예약 및 웨이팅 관리** | **상품 및 주문 관리** |
-| <img width="400" alt="reservation-mana" src="https://github.com/user-attachments/assets/c8c7c698-2d0d-47d2-a89b-1ae63b0d9d7f" /> | 화면 이미지 추가 예정 |
+| <img width="400" alt="reservation-mana" src="https://github.com/user-attachments/assets/c8c7c698-2d0d-47d2-a89b-1ae63b0d9d7f" /> | <img width="400" alt="goods-order" src="https://github.com/user-attachments/assets/bd53c654-742e-4daa-bab2-7e8f843b4d5e" /> |
 | **매출 통계 및 예측** | **회원 및 문의 관리** |
-| 화면 이미지 추가 예정 | <img width="400" alt="user-mana" src="https://github.com/user-attachments/assets/8ac6f452-26b0-4e7f-b7cb-41cc4055a1d1" /> |
+| <img width="400" alt="sales" src="https://github.com/user-attachments/assets/17252ed1-36a4-4cf8-8c33-f1443b83d02a" /> | <img width="400" alt="user-mana" src="https://github.com/user-attachments/assets/8ac6f452-26b0-4e7f-b7cb-41cc4055a1d1" /> |
+
+### 매니저 화면
+
+| 매니저 대시보드 및 매출 | 팝업 및 회자 관리 |
+| :---: | :---: |
+|  |  |
 
 <br>
 
@@ -144,12 +203,12 @@ POPQ는 팝업스토어 이용 과정에서 발생하는 여러 단절 지점을
 | 분류 | 기술 |
 | :--- | :--- |
 | **Backend** | ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.1-6DB33F?style=flat-square&logo=springboot&logoColor=white) ![Spring Security](https://img.shields.io/badge/Spring%20Security-6DB33F?style=flat-square&logo=springsecurity&logoColor=white) ![JPA](https://img.shields.io/badge/Spring%20Data%20JPA-6DB33F?style=flat-square&logo=spring&logoColor=white) ![Hibernate](https://img.shields.io/badge/Hibernate-59666C?style=flat-square&logo=hibernate&logoColor=white) ![Maven](https://img.shields.io/badge/Maven-C71A36?style=flat-square&logo=apachemaven&logoColor=white) ![ZXing](https://img.shields.io/badge/ZXing-4285F4?style=flat-square) |
-| **Frontend** | ![React](https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black) ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white) ![Axios](https://img.shields.io/badge/Axios-5A29E4?style=flat-square&logo=axios&logoColor=white) ![CSS](https://img.shields.io/badge/CSS-1572B6?style=flat-square&logo=css&logoColor=white) ![React Router](https://img.shields.io/badge/React%20Router-CA4245?style=flat-square&logo=reactrouter&logoColor=white) |
+| **Frontend** | ![React](https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black) ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white) ![Axios](https://img.shields.io/badge/Axios-5A29E4?style=flat-square&logo=axios&logoColor=white) ![CSS](https://img.shields.io/badge/CSS-1572B6?style=flat-square&logo=css&logoColor=white) ![React Router](https://img.shields.io/badge/React%20Router-CA4245?style=flat-square&logo=reactrouter&logoColor=white) ![Node.js](https://img.shields.io/badge/Node.js-24-339933?style=flat-square&logo=nodedotjs&logoColor=white) |
 | **Database / Cache** | ![Oracle](https://img.shields.io/badge/Oracle-F80000?style=flat-square) ![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white) |
 | **Security / Communication** | ![JWT](https://img.shields.io/badge/JWT-000000?style=flat-square&logo=jsonwebtokens&logoColor=white) ![BCrypt](https://img.shields.io/badge/BCrypt-475569?style=flat-square) ![REST API](https://img.shields.io/badge/REST%20API-009688?style=flat-square) ![WebSocket](https://img.shields.io/badge/WebSocket-010101?style=flat-square) ![STOMP](https://img.shields.io/badge/STOMP-64748B?style=flat-square) ![Spring Mail](https://img.shields.io/badge/Spring%20Mail-6DB33F?style=flat-square&logo=spring&logoColor=white) |
 | **External API** | ![Toss Payments](https://img.shields.io/badge/Toss%20Payments-0064FF?style=flat-square) ![Naver Maps](https://img.shields.io/badge/Naver%20Maps-03C75A?style=flat-square&logo=naver&logoColor=white) ![Groq](https://img.shields.io/badge/Groq%20API-F55036?style=flat-square) |
-| **Testing / Performance** | ![Postman](https://img.shields.io/badge/Postman-FF6C37?style=flat-square&logo=postman&logoColor=white) ![k6](https://img.shields.io/badge/k6-7D64FF?style=flat-square&logo=k6&logoColor=white) ![WireMock](https://img.shields.io/badge/WireMock-FF6B35?style=flat-square) |
-| **Deployment** | ![AWS](https://img.shields.io/badge/AWS-FF9900?style=flat-square) ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white) ![Nginx](https://img.shields.io/badge/Nginx-009639?style=flat-square&logo=nginx&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white) |
+| **Testing / Performance** | ![Postman](https://img.shields.io/badge/Postman-FF6C37?style=flat-square&logo=postman&logoColor=white) ![k6](https://img.shields.io/badge/k6-7D64FF?style=flat-square&logo=k6&logoColor=white) ![WireMock](https://img.shields.io/badge/WireMock-FF6B35?style=flat-square) ![JUnit5](https://img.shields.io/badge/JUnit5-25A162?style=flat-square&logo=junit5&logoColor=white) ![Swagger](https://img.shields.io/badge/Swagger-85EA2D?style=flat-square&logo=swagger&logoColor=black) |
+| **Deployment** | ![AWS EC2](https://img.shields.io/badge/AWS%20EC2-FF9900?style=flat-square) ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white) ![Nginx](https://img.shields.io/badge/Nginx-009639?style=flat-square&logo=nginx&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white) |
 | **Collaboration / Tools** | ![Git](https://img.shields.io/badge/Git-F05032?style=flat-square&logo=git&logoColor=white) ![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white) ![Figma](https://img.shields.io/badge/Figma-F24E1E?style=flat-square&logo=figma&logoColor=white) ![IntelliJ IDEA](https://img.shields.io/badge/IntelliJ%20IDEA-000000?style=flat-square&logo=intellijidea&logoColor=white) |
 
 <br>
@@ -157,7 +216,7 @@ POPQ는 팝업스토어 이용 과정에서 발생하는 여러 단절 지점을
 
 <br>
 
-## 시스템 아키텍쳐
+## 시스템 아키텍처
 <img width="1682" height="1118" alt="image" src="https://github.com/user-attachments/assets/a16a4bb4-fddf-4e81-9975-b22fd2b3a722" />
 
 
@@ -187,6 +246,69 @@ POPQ는 팝업스토어 이용 과정에서 발생하는 여러 단절 지점을
 <br>
 
 ## 성능 테스트
+
+Grafana k6와 JUnit을 활용하여 동시 요청에 대한 데이터 정합성과 AWS 배포 환경에서의 API 응답 성능을 검증했습니다.
+
+### 테스트 시나리오
+
+| **시나리오** | **검증 내용** | **결과** |
+| :--- | :--- | :--- |
+| A. 예약 동시성 | 10건 동시 예약 요청 | 정원 초과 0건 · 중복 예약 0건 |
+| B. 주문 동시성 | 10건 동시 주문 및 취소 요청 | 초과 판매 0건 · 구매 한도 초과 0건 · 중복 재고 복구 0건 |
+| C. 결제 동시성 | 10건 동시 승인 및 취소 요청 | 중복 승인 0건 · 중복 취소 0건 |
+| D. 장바구니 동시성 | 4건 병렬 상품 담기 요청 | 상품 항목 1개 · 수량 4개 |
+| E. 잔여 재고 경쟁 | 2개 계정 동시 주문 | 주문 성공 1건 · 최종 재고 0개 |
+| F. 조회 API 부하 | 최대 100 VU 단계별 부하 | HTTP 실패 0건 · 성능 기준 충족 |
+
+### 로컬 환경 데이터 정합성 검증
+
+| **검증 대상** | **적용 기술** | **동시 요청** | **결과** |
+| :--- | :--- | :---: | :--- |
+| 예약 정원 | 비관적 락 | 10건 | 정원 초과 0건 |
+| 중복 예약 | 비관적 락 | 10건 | 중복 예약 0건 |
+| 상품 재고 | 조건부 UPDATE | 10건 | 초과 판매 0건 |
+| 회원별 구매 한도 | 회원 비관적 락 | 10건 | 구매 한도 초과 0건 |
+| 주문 취소 | 주문 비관적 락 | 10건 | 중복 재고 복구 0건 |
+| 결제 승인 | 비관적 락 · 멱등성 키 | 10건 | 중복 승인 0건 · 동일 승인 요청 정상 응답률 100% |
+| 결제 취소 | 비관적 락 · 상태 검증 | 10건 | 중복 취소 0건 |
+
+> 테스트 환경: Local · JUnit 멀티스레드 기반  
+> 별도의 결제 API k6 테스트에서는 WireMock을 활용하여 Toss Payments API를 모킹했습니다.
+
+### AWS 실배포 환경 부하 검증
+
+10 → 30 → 50 → 100 VU로 부하를 단계적으로 증가시키며
+조회 API의 응답 성능과 안정성을 검증했습니다.
+
+| **조회 시나리오** | **요청 수** | **실패율** | **검증 성공률** | **p95** |
+| :--- | ---: | ---: | ---: | ---: |
+| 팝업 목록·필터·정렬, 상세, 상품 목록, 회차 | 60,240 | 0% | 100% | 60.17ms |
+| 장바구니, 내 예약·웨이팅·주문 목록 | 13,976 | 0% | 100% | 35.60ms |
+| 내 정보, 쿠폰함, 상품 상세 | 6,567 | 0% | 100% | 29.22ms |
+
+> 테스트 환경: AWS EC2 · Grafana k6  
+> 통과 기준: p95 1,000ms 미만 · HTTP 실패율 1% 미만 · 검증 성공률 99% 초과  
+> 인증 조회는 단일 계정으로 진행했으며, 장바구니·예약·웨이팅·주문 목록은 빈 데이터를 대상으로 측정했습니다.
+
+### 장바구니 및 재고 통합 검증
+
+| **검증 항목** | **테스트 조건** | **결과** |
+| :--- | :--- | :--- |
+| 동시 상품 담기 | 4건 병렬 요청 | 상품 항목 1개 · 수량 4개 |
+| 장바구니 조회 | 5 VU · 145건 | p95 66.39ms |
+| 잔여 재고 동시 주문 | 2개 계정 동시 요청 | 1건만 성공 |
+| 최종 재고 | DB 데이터 검증 | 재고 0개 · 초과 판매 없음 |
+
+### 최종 결과
+
+| **항목** | **성과** |
+| :--- | :--- |
+| 부하 대응 | 최대 **100 VU · 80,783건** 조회 요청 검증 |
+| 응답 속도 | 조회 시나리오 3종 **p95 61ms 미만** |
+| 서비스 안정성 | 조회 API **HTTP 실패율 0% · 응답 검증 성공률 100%** |
+| 데이터 정합성 | 정원 초과 0건 · 초과 판매 0건 · 중복 예약 0건 |
+| 결제 멱등성 | 중복 승인 0건 · 중복 취소 0건 |
+| 재고 정합성 | 구매 한도 초과 0건 · 중복 재고 복구 0건 |
 
 <br>
 
@@ -259,7 +381,7 @@ popup-platform-frontend/
 | Database | Oracle Database |
 | TTL / 메시지 | Redis |
 | Frontend | React 19 · JavaScript(JSX) · Vite 8 |
-| Node.js | 20.19 이상(20.x) 또는 22.12 이상 |
+| Node.js | Node.js 24 (개발 및 CI/CD 기준) |
 | Package Manager | npm |
 
 ### 2. 인프라 준비
@@ -280,6 +402,7 @@ JWT_SECRET=
 JWT_EXPIRATION=3600000
 TOSS_SECRET_KEY=
 MAIL_USERNAME=
+MAIL_PASSWORD=
 GROQ_API_KEY=
 FILE_UPLOAD_DIR=uploads
 ```
@@ -296,7 +419,7 @@ DB URL은 예시이며 실제 Oracle 서비스명 및 포트에 맞게 변경합
 mvnw.cmd spring-boot:run
 ```
 
-mac애서는 `./mvnw spring-boot:run`을 사용합니다.
+macOS에서는 `./mvnw spring-boot:run`을 사용합니다.
 
 기본 API 주소: `http://localhost:8080`
 
@@ -320,15 +443,19 @@ npm run dev
 `VITE_` 환경 변수는 브라우저에 노출되므로 공개 가능한 클라이언트 키만 설정합니다. Toss Secret Key 등 서버 비밀 키는 백엔드에서만 관리합니다.
 
 ## CI/CD 및 배포
-<img width="1774" height="887" alt="image" src="https://github.com/user-attachments/assets/26eaf560-c39c-4ad7-b0c2-423b80038309" />
+<img width="1310" height="547" alt="image" src="https://github.com/user-attachments/assets/7b4c23c2-687e-48a6-ace9-a4500225634c" />
 
 
 | 구분 | 내용 |
 | :--- | :--- |
-| 배포 환경 | AWS |
-| 서비스 URL | 추후 추가 |
-| 인프라 구성도 | 추후 추가 |
-| 배포 방법 | 추후 추가 |
+| 배포 환경 | AWS EC2 (Ubuntu) |
+| 웹 서버 | Nginx |
+| 데이터베이스 | Oracle Database (Docker) |
+| 캐시 및 만료 관리 | Redis (Docker) |
+| CI/CD | GitHub Actions |
+| 배포 방식 | SCP 파일 전송 및 자동 배포 |
+| 서비스 URL | [POPQ 바로가기](http://56.155.59.237/) |
+| 인프라 구성도 | [시스템 아키텍처 참고](#시스템-아키텍처) |
 
 ---
 
