@@ -174,7 +174,7 @@ POPQ는 팝업스토어 이용 과정에서 발생하는 여러 단절 지점을
 | :---: | :---: |
 | <img width="400" alt="메인 화면" src="https://github.com/user-attachments/assets/bd6f6e5f-06a7-483c-a1d1-177e9d2b9b45" /> | <img width="400" alt="popup-detail" src="https://github.com/user-attachments/assets/8969e07b-7f45-40a3-9b47-60b5484e49d9" /> |
 | **예약 및 예약 완료** | **웨이팅 및 입장 안내** |
-| <img width="400" alt="reservation" src="https://github.com/user-attachments/assets/7de6ac2b-094c-4be3-88ab-0111d17fbade" /> | <img width="400" alt="wating" src="https://github.com/user-attachments/assets/b8bc3882-d20b-4421-a039-3b831aef72da" /> |
+| <img width="400" alt="reservation" src="https://github.com/user-attachments/assets/19825837-60aa-432b-a48a-89692a95243f" /> | <img width="400" alt="wa-re-re" src="https://github.com/user-attachments/assets/49165056-34ec-4db7-9a3e-694d9cb3e99d" /> |
 | **굿즈 및 장바구니** | **주문 및 결제** |
 | <img width="400" alt="goods" src="https://github.com/user-attachments/assets/eaa0334e-53a6-4ea8-b447-967102716859" /> | <img width="400" alt="payment" src="https://github.com/user-attachments/assets/7b17fc8f-79b8-4336-b599-0c05fea902bf" /> |
 | **마이페이지** | **로그인 및 회원가입** |
@@ -184,17 +184,17 @@ POPQ는 팝업스토어 이용 과정에서 발생하는 여러 단절 지점을
 
 | 관리자 대시보드 | 팝업 및 회차 관리 |
 | :---: | :---: |
-| 화면 이미지 추가 예정 | <img width="400" alt="popup-mana" src="https://github.com/user-attachments/assets/efbb6493-03a2-4432-ba38-dec9b75a0bc4" /> |
+| <img width="400" alt="ma-dash" src="https://github.com/user-attachments/assets/b322d040-10f6-40ad-9700-1865e31c4ff0" /> | <img width="400" alt="popup-mana" src="https://github.com/user-attachments/assets/efbb6493-03a2-4432-ba38-dec9b75a0bc4" /> |
 | **예약 및 웨이팅 관리** | **상품 및 주문 관리** |
-| <img width="400" alt="reservation-mana" src="https://github.com/user-attachments/assets/c8c7c698-2d0d-47d2-a89b-1ae63b0d9d7f" /> | <img width="400" alt="goods-order" src="https://github.com/user-attachments/assets/bd53c654-742e-4daa-bab2-7e8f843b4d5e" /> |
-| **매출 통계 및 예측** | **회원 및 문의 관리** |
-| <img width="400" alt="sales" src="https://github.com/user-attachments/assets/17252ed1-36a4-4cf8-8c33-f1443b83d02a" /> | <img width="400" alt="user-mana" src="https://github.com/user-attachments/assets/8ac6f452-26b0-4e7f-b7cb-41cc4055a1d1" /> |
+| <img width="400" alt="re-wa-ma" src="https://github.com/user-attachments/assets/652ff69e-6459-4c8c-aeb9-7e41eb3f4cdf" /> | <img width="400" alt="goods-order" src="https://github.com/user-attachments/assets/bd53c654-742e-4daa-bab2-7e8f843b4d5e" /> |
+| **매출 통계 및 예측** | **회원 및 문의 관리/쿠폰** |
+| <img width="400" alt="sles-re" src="https://github.com/user-attachments/assets/35ea970d-004b-49b1-9ef5-78a8af8f0a09" /> | <img width="400" alt="user-ma" src="https://github.com/user-attachments/assets/1a550ae2-b1f7-4e92-9d00-c0c4d86a6db6" /> |
 
 ### 매니저 화면
 
-| 매니저 대시보드 및 매출 | 팝업 및 회자 관리 |
+| 매니저 대시보드 및 매출 | 팝업 및 회차 관리 |
 | :---: | :---: |
-|  |  |
+| <img width="400" alt="manager" src="https://github.com/user-attachments/assets/84937d64-ad2a-4a0a-97e1-ebe3d7facf17" /> | <img width="400" alt="mana-timeslot" src="https://github.com/user-attachments/assets/1e510487-2f2e-478b-9457-f25fad0c106c" /> |
 
 <br>
 
