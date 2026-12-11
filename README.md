@@ -22,7 +22,7 @@
 </div>
 
 ## 프로젝트 소개
-<p align="center">   <img     width="620"     alt="POPQ 프로젝트 소개"     src="https://github.com/user-attachments/assets/e0191466-9b77-45fd-83c0-793cd23d2469"   /> </p>
+<p align="center">   <img width="620" alt="image" src="https://github.com/user-attachments/assets/652d4e59-c78a-4085-ae13-eb0d738f5ab2" /> </p>
 
 팝업스토어 예약부터 굿즈 주문/결제까지 한 번에 이용할 수 있는 팝업스토어 통합 플랫폼입니다.
 
